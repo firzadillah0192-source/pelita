@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Flashcard Decks{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">
+    <span>+ Create Deck</span>
+</a>
+{% endblock %}
+
+{% block content %}
+{% if decks %}
+<div class="grid" id="deck-list"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for deck in decks %}
+    <div class="card deck-card" data-id="{{ deck.pk }}"
+        style="--deck-color: {{ deck.color }}; border-top: 4px solid var(--deck-color); position: relative;">
+        <!-- Drag Handle -->
+        <div class="drag-handle"
+            style="position: absolute; top: 10px; right: 10px; opacity: 0.3; cursor: grab; z-index: 10;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path
+                    d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
+            </svg>
+        </div>
+
+        <div class="card-header">
+            <h3 class="card-title">{{ deck.name }}</h3>
+        </div>
+
+        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: var(--space-md); min-height: 40px;">
+            {{ deck.description|truncatechars:100|default:"No description" }}
+        </p>
+
+        {% if is_staff_view %}
+        <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Owner:</span>
+            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ deck.user.username
+                }}</span>
+        </div>
+        {% endif %}
+
+        <div class="stats-grid"
+            style="grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-lg);">
+            <div
+                style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
+                <div style="font-weight: 700; font-size: 1.2rem;">{{ deck.total_cards }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Cards</div>
+            </div>
+            <div
+                style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
+                <div style="font-weight: 700; font-size: 1.2rem; color: var(--warning);">{{ deck.due_cards }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">Due</div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: var(--space-sm);">
+            <a href="{% url 'flashcards:study' deck.pk %}" class="btn btn-primary" style="flex: 1;">Study</a>
+            <a href="{% url 'flashcards:deck_detail' deck.pk %}" class="btn btn-secondary">Cards</a>
+            <a href="{% url 'flashcards:deck_edit' deck.pk %}" class="btn btn-secondary"
+                style="padding: 0 var(--space-sm);">Edit</a>
+            <a href="{% url 'flashcards:deck_delete' deck.pk %}" class="btn btn-ghost"
+                style="color: var(--error); padding: 0 var(--space-sm);"
+                onclick="return confirm('Delete this deck?');">🗑️</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">🎴</div>
+    <h3 class="empty-state-title">No Decks Yet</h3>
+    <p style="margin-bottom: var(--space-lg);">Create a deck or generate one from your sources.</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center;">
+        <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">Create Deck</a>
+        <a href="{% url 'core:source_list' %}" class="btn btn-secondary">Generate from Source</a>
+    </div>
+</div>
+{% endif %}
+
+<!-- SortableJS -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('deck-list');
+        if (el) {
+            var sortable = Sortable.create(el, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle, .deck-card', // Allow dragging by card or handle
+                onEnd: function (evt) {
+                    var newOrder = sortable.toArray(); // Returns array of data-id
+
+                    // Send new order to backend
+                    fetch("{% url 'flashcards:deck_reorder' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            order: newOrder
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                console.log('Order updated');
+                            } else {
+                                console.error('Error updating order:', data.error);
+                                alert('Failed to save new order.');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            // alert('Network error while saving order.'); // Silent fail is better for UX sometimes
+                        });
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    .sortable-ghost {
+        opacity: 0.4;
+        background-color: #f0f0f0;
+        border: 2px dashed #ccc;
+    }
+
+    .deck-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .deck-card:hover .drag-handle {
+        opacity: 1 !important;
+    }
+</style>
+{% endblock %}

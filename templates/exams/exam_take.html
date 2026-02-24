@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+{% block page_title %}{{ exam.title }}{% endblock %}
+{% block content %}
+<style>
+.qslide { display: none; }
+.qslide.active { display: block; }
+.nav-btn {
+    width: 36px; height: 36px; border-radius: 6px;
+    border: 1px solid #e5e7eb; background: #fff;
+    cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    color: #374151; display: flex; align-items: center;
+    justify-content: center; transition: all 0.2s;
+}
+.nav-btn.active {
+    border-color: var(--primary); color: var(--primary);
+    background: rgba(99, 102, 241, 0.1);
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+.nav-btn.viewed {
+    background: #f9fafb; /* slightly grey to indicate seen */
+    color: #4b5563;
+}
+.nav-btn.skipped {
+    background: #fee2e2 !important; 
+    color: #ef4444 !important;
+    border-color: transparent;
+}
+.nav-btn.answered {
+    background: #dbeafe !important; 
+    color: var(--primary) !important;
+    border-color: transparent;
+}
+</style>
+
+<div style="display:flex; gap:20px; max-width:1100px; margin:0 auto; align-items:flex-start;">
+    
+    <div style="flex:1; min-width:0;">
+        <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h2 class="card-title">{{ exam.title }}</h2>
+                    <p class="card-subtitle">
+                        Question <span id="current_q_num">1</span> of {{ exam.questions.count }}
+                    </p>
+                </div>
+                <div id="timer_box"
+                    style="background:var(--info); color:#fff; padding:6px 14px; border-radius:8px; font-weight:600; font-family:monospace; font-size:1.1rem;">
+                    <span id="timer_display">--:--</span>
+                </div>
+            </div>
+            <div style="height:4px; background:#e5e7eb; width:100%;">
+                <div id="progress_bar" style="height:100%; background:var(--primary); width:0%; transition:width 0.3s;"></div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'exams:submit' exam.id %}" id="examForm">
+            {% csrf_token %}
+            
+            {% for question in exam.questions.all %}
+            <div class="qslide" data-index="{{ forloop.counter0 }}" id="q_{{ forloop.counter0 }}">
+                <div class="card" style="min-height:300px;">
+                    <div style="margin-bottom:16px; display:flex; justify-content:space-between;">
+                        <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">
+                            Q{{ question.order }} &bull; {{ question.points }} pts
+                        </span>
+                        <span class="badge" style="background:#f3f4f6; color:#6b7280;">
+                            {{ question.get_question_type_display }}
+                        </span>
+                    </div>
+                    
+                    <div style="font-size:1.1rem; font-weight:500; margin-bottom:20px; line-height:1.5;">
+                        {{ question.text }}
+                    </div>
+
+                    {% if question.question_type == 'essay' %}
+                    <textarea name="q_{{ question.id }}" class="form-input answer-input" 
+                        data-qid="{{ question.id }}" rows="6" 
+                        placeholder="Type your answer here..."
+                        oninput="markAnswered({{ forloop.counter0 }})"></textarea>
+                    {% else %}
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        {% for option in question.options %}
+                        <label class="option-label" style="display:flex; align-items:center; padding:12px; border:1px solid #e5e7eb; border-radius:8px; cursor:pointer;">
+                            <input type="radio" name="q_{{ question.id }}" value="{{ option.text }}"
+                                class="answer-input" data-qid="{{ question.id }}"
+                                onchange="markAnswered({{ forloop.parentloop.counter0 }})"
+                                style="margin-right:12px; width:18px; height:18px;">
+                            <span>{{ option.text }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div style="margin-top:20px; display:flex; justify-content:space-between;">
+                <button type="button" class="btn btn-ghost" id="prevBtn" onclick="navigate(-1)" disabled>&larr; Previous</button>
+                <button type="button" class="btn btn-primary" id="nextBtn" onclick="navigate(1)">Next &rarr;</button>
+                <button type="submit" class="btn btn-success" id="submitBtn" style="display:none; background:var(--success); border-color:var(--success);">Submit Exam</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card" style="width:260px; flex-shrink:0; position:sticky; top:20px;">
+        <h4 class="card-title" style="font-size:1rem; margin-bottom:12px;">Navigator</h4>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;" id="nav_grid">
+            {% for question in exam.questions.all %}
+            <button type="button" class="nav-btn" data-idx="{{ forloop.counter0 }}" onclick="goToSlide({{ forloop.counter0 }})">
+                {{ question.order }}
+            </button>
+            {% endfor %}
+        </div>
+        
+        <div style="margin-top:16px; padding-top:16px; border-top:1px solid #e5e7eb; font-size:0.8rem; color:var(--text-muted);">
+            <div style="display:flex; gap:8px; margin-bottom:4px;">
+                <div style="width:12px; height:12px; background:#fff; border:1px solid #e5e7eb; border-radius:2px;"></div>
+                <span>Not seen</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:4px;">
+                <div style="width:12px; height:12px; background:#fee2e2; border-radius:2px;"></div>
+                <span>Skipped</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:4px;">
+                <div style="width:12px; height:12px; background:#dbeafe; border-radius:2px;"></div>
+                <span>Answered</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <div style="width:12px; height:12px; background:rgba(99,102,241,0.1); border:1px solid var(--primary); border-radius:2px;"></div>
+                <span>Current</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentIndex = 0;
+    const totalQuestions = {{ exam.questions.count }};
+    const slides = document.querySelectorAll('.qslide');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const answeredSet = new Set();
+    const viewedSet = new Set([0]);
+    
+    // Timer Logic
+    const remainingSeconds = {{ remaining_seconds }};
+    const elapsedSeconds = {{ elapsed_seconds|default:0 }};
+    const isUnlimited = (remainingSeconds === -1);
+    let timerValue = isUnlimited ? elapsedSeconds : remainingSeconds;
+
+    // Time tracking for heartbeat
+    let lastHeartbeatTime = Date.now();
+    
+    function startTimer() {
+        if (!isUnlimited && timerValue <= 0) {
+           alert("Time is up!");
+           document.getElementById('examForm').submit();
+           return;
+        }
+        updateTimerDisplay(timerValue);
+        setInterval(() => {
+            if (isUnlimited) { timerValue++; } 
+            else { 
+                timerValue--; 
+                if (timerValue <= 0) {
+                    alert("Time is up! Submitting exam...");
+                    document.getElementById('examForm').submit();
+                }
+            }
+            updateTimerDisplay(timerValue);
+        }, 1000);
+        
+        // Periodic heartbeat (every 10s)
+        setInterval(() => sendHeartbeat(false), 10000);
+    }
+    
+    function sendHeartbeat(isUnload) {
+        if (!isUnlimited && timerValue <= 0) return;
+
+        const now = Date.now();
+        const secondsSinceLast = Math.round((now - lastHeartbeatTime) / 1000);
+        
+        if (secondsSinceLast <= 0) return;
+        
+        // Update local tracking immediately to avoid double counting
+        lastHeartbeatTime = now;
+
+        const data = JSON.stringify({ increment: secondsSinceLast });
+        const headers = {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        };
+        const url = '{% url "exams:heartbeat" exam.id %}';
+
+        if (isUnload) {
+            // Use sendBeacon for more reliability on close/refresh, or fetch with keepalive
+            // sendBeacon requires Blob/string, doesn't support custom headers easily for CSRF in some older browsers
+            // but we can use fetch with keepalive which is modern standard
+            fetch(url, {
+                method: 'POST',
+                headers: headers,
+                body: data,
+                keepalive: true
+            });
+        } else {
+            fetch(url, {
+                method: 'POST',
+                headers: headers,
+                body: data
+            }).then(res => res.json()).then(data => {
+                if (data.status === 'expired') document.getElementById('examForm').submit();
+            }).catch(e => console.log("Heartbeat skipped"));
+        }
+    }
+    
+    function updateTimerDisplay(sec) {
+        const m = Math.floor(sec / 60).toString().padStart(2, '0');
+        const s = (sec % 60).toString().padStart(2, '0');
+        document.getElementById('timer_display').textContent = m + ':' + s;
+        if (!isUnlimited) {
+            const tb = document.getElementById('timer_box');
+            if (sec < 60) tb.style.background = 'var(--error)';
+            else if (sec < 300) tb.style.background = 'var(--warning)';
+        }
+    }
+
+    // Save progress before unload (refresh/close)
+    window.addEventListener('beforeunload', () => {
+        sendHeartbeat(true);
+    });
+
+    // Navigation
+    function goToSlide(idx) {
+        if (idx < 0 || idx >= totalQuestions) return;
+        
+        // Before leaving current, mark SKIPPED if not answered
+        if (!answeredSet.has(currentIndex)) {
+             navBtns[currentIndex].classList.add('skipped');
+        } else {
+             navBtns[currentIndex].classList.remove('skipped');
+        }
+        
+        slides[currentIndex].classList.remove('active');
+        navBtns[currentIndex].classList.remove('active');
+        
+        currentIndex = idx;
+        viewedSet.add(idx);
+        
+        slides[currentIndex].classList.add('active');
+        navBtns[currentIndex].classList.add('active');
+        navBtns[currentIndex].classList.remove('skipped'); 
+        navBtns[currentIndex].classList.add('viewed');
+        
+        document.getElementById('current_q_num').textContent = currentIndex + 1;
+        document.getElementById('prevBtn').disabled = (currentIndex === 0);
+        
+        if (currentIndex === totalQuestions - 1) {
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('submitBtn').style.display = 'block';
+        } else {
+            document.getElementById('nextBtn').style.display = 'block';
+            document.getElementById('submitBtn').style.display = 'none';
+        }
+        updateProgress();
+    }
+    
+    function navigate(dir) { goToSlide(currentIndex + dir); }
+    
+    function markAnswered(idx) {
+        // Double check input value
+        const slide = slides[idx];
+        let hasVal = false;
+        slide.querySelectorAll('.answer-input').forEach(inp => {
+            if (inp.type === 'radio' && inp.checked) hasVal = true;
+            if (inp.type === 'textarea' && inp.value.trim().length > 0) hasVal = true;
+        });
+
+        if (hasVal) {
+            answeredSet.add(idx);
+            navBtns[idx].classList.add('answered');
+            navBtns[idx].classList.remove('skipped');
+        } else {
+            answeredSet.delete(idx);
+            navBtns[idx].classList.remove('answered');
+        }
+        
+        updateProgress();
+        
+        // highlight logic
+        slide.querySelectorAll('input[type=radio]').forEach(r => {
+            const label = r.closest('label');
+            if (r.checked) {
+                label.style.borderColor = 'var(--primary)';
+                label.style.background = 'rgba(99, 102, 241, 0.05)';
+            } else {
+                label.style.borderColor = '#e5e7eb';
+                label.style.background = 'transparent';
+            }
+        });
+        
+        saveLocal();
+    }
+    
+    function updateProgress() {
+        const pct = (answeredSet.size / totalQuestions) * 100;
+        document.getElementById('progress_bar').style.width = pct + '%';
+    }
+    
+     function saveLocal() {
+        const data = {};
+        document.querySelectorAll('.answer-input').forEach(inp => {
+            if (inp.type === 'radio' && inp.checked) data[inp.name] = inp.value;
+            if (inp.type === 'textarea' && inp.value) data[inp.name] = inp.value;
+        });
+        localStorage.setItem('exam_{{ exam.id }}', JSON.stringify(data));
+    }
+    
+    function loadLocal() {
+        try {
+            const raw = localStorage.getItem('exam_{{ exam.id }}');
+            if (raw) {
+                const data = JSON.parse(raw);
+                for (const [key, val] of Object.entries(data)) {
+                    if (key.startsWith('q_')) {
+                        const radios = document.querySelectorAll(`input[name="${key}"][value="${val}"]`);
+                        if (radios.length) {
+                             radios[0].checked = true;
+                             const idx = parseInt(radios[0].closest('.qslide').getAttribute('data-index'));
+                             markAnswered(idx);
+                        }
+                        const textareas = document.querySelectorAll(`textarea[name="${key}"]`);
+                        if (textareas.length) {
+                            textareas[0].value = val;
+                             const idx = parseInt(textareas[0].closest('.qslide').getAttribute('data-index'));
+                             markAnswered(idx);
+                        }
+                    }
+                }
+            }
+        } catch(e) {}
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+        loadLocal();
+        goToSlide(0);
+        startTimer();
+    });
+    
+    document.getElementById('examForm').addEventListener('submit', (e) => {
+        if (answeredSet.size < totalQuestions) {
+            e.preventDefault();
+            alert('You have answered ' + answeredSet.size + ' of ' + totalQuestions + ' questions. Please answer all before submitting.');
+            return false;
+        }
+        if (!confirm('Submit exam? You cannot change answers after.')) {
+            e.preventDefault();
+            return false;
+        }
+        localStorage.removeItem('exam_{{ exam.id }}');
+    });
+
+</script>
+{% endblock %}

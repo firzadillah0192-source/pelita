@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block top_actions %}
+{% if can_review %}
+<a href="{% url 'core:select_role' %}" class="btn btn-secondary">
+    <span>🎭 Change View</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">Welcome back, {{ user.first_name|default:user.username }}. Here's your
+        mission for today.</p>
+</div>
+
+<!-- Stats Overview -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value">
+            {{ streak }}
+        </div>
+        <div class="stat-label">Day Streak</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value">
+            {{ daily_progress.cards_studied }}
+        </div>
+        <div class="stat-label">Cards Studied Today</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🔔</div>
+        <div class="stat-value">
+            {{ due_cards }}
+        </div>
+        <div class="stat-label">Cards Due</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value">
+            {{ daily_progress.quizzes_taken }}
+        </div>
+        <div class="stat-label">Quizzes Taken</div>
+    </div>
+</div>
+
+<div class="grid"
+    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: var(--space-xl);">
+
+    <!-- Recent Activity -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Recent Activity</h3>
+        </div>
+
+        <div class="activity-list">
+            {% if recent_sessions %}
+            <ul style="list-style: none; display: flex; flex-direction: column; gap: var(--space-md);">
+                {% for session in recent_sessions %}
+                <li
+                    style="display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-md); border-bottom: 1px solid var(--bg-tertiary);">
+                    <div>
+                        <div style="font-weight: 500;">{{ session.get_session_type_display }}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">
+                            {{ session.started_at|date:"M d, H:i" }}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-weight: 600; color: var(--accent-primary);">{{ session.accuracy }}%</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">Accuracy</div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-state" style="padding: var(--space-lg);">
+                <p>No recent study activity.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Quick Actions</h3>
+        </div>
+
+        <div style="display: grid; gap: var(--space-md);">
+            <a href="{% url 'flashcards:list' %}" class="btn btn-primary"
+                style="width: 100%; justify-content: flex-start;">
+                <span class="nav-icon">🎴</span> Study Flashcards
+            </a>
+            <a href="{% url 'quiz:list' %}" class="btn btn-secondary" style="width: 100%; justify-content: flex-start;">
+                <span class="nav-icon">📝</span> Take a Quiz
+            </a>
+            <a href="{% url 'core:source_add' %}" class="btn btn-secondary"
+                style="width: 100%; justify-content: flex-start;">
+                <span class="nav-icon">➕</span> Add New Source
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

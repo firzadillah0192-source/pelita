@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block page_title %}
+{% if selected_user %}
+{{ selected_user.username }}'s Sources
+{% else %}
+Learning Sources
+{% endif %}
+{% endblock %}
+
+{% block top_actions %}
+{% if selected_user or not user_grouped_sources %}
+<a href="{% url 'core:source_add' %}" class="btn btn-primary">
+    <span>+ Add Source</span>
+</a>
+{% endif %}
+
+{% if selected_user %}
+<a href="{% url 'core:source_list' %}" class="btn btn-secondary">
+    <span>← Back to Users</span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if user_grouped_sources %}
+<!-- STAFF VIEW: List of Users who have sources -->
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">Select a student to view their indexed learning materials.</p>
+</div>
+
+<div class="grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-lg);">
+    {% for u in user_grouped_sources %}
+    <div class="card"
+        style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-xl); transition: transform var(--transition-fast);">
+        <div
+            style="width: 64px; height: 64px; border-radius: 50%; background: var(--accent-glow); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin-bottom: var(--space-md);">
+            {{ u.username|slice:":1"|upper }}
+        </div>
+        <h3 style="font-size: 1.2rem; font-weight: 600; margin-bottom: 4px;">{{ u.username }}</h3>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-lg);">
+            {{ u.source_count }} Learning Source{{ u.source_count|pluralize }}
+        </div>
+        <a href="?user_id={{ u.id }}" class="btn btn-secondary" style="width: 100%;">View Sources</a>
+    </div>
+    {% endfor %}
+</div>
+
+{% elif sources %}
+<!-- DRILL-DOWN or STUDENT VIEW: List of Sources -->
+{% if selected_user %}
+<div style="margin-bottom: var(--space-xl); display: flex; align-items: center; gap: var(--space-sm);">
+    <div
+        style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent-glow); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
+        {{ selected_user.username|slice:":1"|upper }}
+    </div>
+    <div style="color: var(--text-secondary); font-size: 0.95rem;">
+        Viewing sources for <strong>{{ selected_user.username }}</strong>
+    </div>
+</div>
+{% endif %}
+
+<div class="grid" id="sources-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for source in sources %}
+    <div class="card source-card" data-id="{{ source.id }}" style="position: relative;">
+        <!-- Drag Handle -->
+        {% if not selected_user %}
+        <div class="drag-handle"
+            style="position: absolute; top: 10px; right: 10px; opacity: 0.3; cursor: grab; z-index: 10; padding: 4px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
+            </svg>
+        </div>
+        {% endif %}
+
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">{{ source.name }}</h3>
+                <div class="card-subtitle">{{ source.get_source_type_display }}</div>
+            </div>
+            <div style="font-size: 1.5rem;">
+                {% if source.source_type == 'notion' %}N{% else %}📄{% endif %}
+            </div>
+        </div>
+
+        <div style="margin-bottom: var(--space-md); color: var(--text-secondary); font-size: 0.9rem;">
+            Last synced:
+            {{ source.last_synced|date:"M d, H:i"|default:"Never" }}
+        </div>
+
+        {% if is_staff_view and not selected_user %}
+        <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
+            <span
+                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Owner:</span>
+            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">
+                {{ source.user.username }}
+            </span>
+        </div>
+        {% endif %}
+
+        <div style="display: flex; gap: var(--space-sm);">
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-secondary" style="flex: 1;">View</a>
+            <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-ghost" title="Sync Now">↻</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not selected_user %}
+<!-- SortableJS -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('sources-grid');
+        if (el) {
+            var sortable = Sortable.create(el, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle', // Drag handle selector
+                onEnd: function (evt) {
+                    var newOrder = sortable.toArray(); // Returns array of data-id
+
+                    // Send new order to backend
+                    fetch("{% url 'core:source_reorder' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            order: newOrder
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            console.log('Order updated');
+                        } else {
+                            console.error('Error updating order:', data.error);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                    });
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    .sortable-ghost {
+        opacity: 0.4;
+        background-color: var(--bg-tertiary);
+        border: 2px dashed var(--accent-primary);
+    }
+
+    .source-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .source-card:hover .drag-handle {
+        opacity: 1 !important;
+    }
+</style>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">📚</div>
+    <h3 class="empty-state-title">No Learning Sources Yet</h3>
+    <p style="margin-bottom: var(--space-lg);">Connect a Notion page or add content to start learning.</p>
+    <a href="{% url 'core:source_add' %}" class="btn btn-primary">Add Your First Source</a>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Reviewer Dashboard{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'core:select_role' %}" class="btn btn-secondary">
+    <span>🎭 Change View</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">Managing progress for your assigned students.</p>
+</div>
+
+<!-- Stats Overview -->
+<div class="stats-grid" style="margin-bottom: var(--space-xl);">
+    <div class="card" style="border-left: 4px solid var(--accent-primary);">
+        <div
+            style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
+            Assigned Students
+        </div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary); line-height: 1;">
+            {{ total_students }}
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);">
+            Learning and performing
+        </div>
+    </div>
+
+    <div class="card" style="border-left: 4px solid var(--warning);">
+        <div
+            style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
+            Pending Grades
+        </div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--warning); line-height: 1;">
+            {{ pending_grades }}
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);">
+            Exams awaiting review
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-xl);">
+    <!-- Student List -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div class="card" id="my-students" style="padding: 0; overflow: hidden;">
+            <div
+                style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.1rem; font-weight: 600;">My Students</h3>
+            </div>
+            <div class="activity-list">
+                {% for student in my_students %}
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary);">
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-primary);">{{ student.username }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ student.email }}</div>
+                    </div>
+                    <div style="display: flex; gap: var(--space-sm);">
+                        <a href="{% url 'core:student_detail' student.id %}" class="btn btn-secondary"
+                            style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">View
+                            Analytics</a>
+                        <a href="{% url 'exams:create' %}?student_id={{ student.id }}" class="btn btn-primary"
+                            style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Assign
+                            Exam</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
+                    No students currently assigned to you.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <div style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary);">
+                <h3 style="font-size: 1.1rem; font-weight: 600;">Exams to Grade</h3>
+            </div>
+            <div class="activity-list">
+                {% for exam in exams_to_grade %}
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary);">
+                    <div>
+                        <div style="font-weight: 600;">{{ exam.title }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Student: {{ exam.assignee.username }}
+                            • Completed: {{ exam.completed_at|date:"M d" }}</div>
+                    </div>
+                    <a href="{% url 'exams:detail' exam.id %}" class="btn btn-primary"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Grade
+                        Now</a>
+                </div>
+                {% empty %}
+                <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
+                    Great job! All exams have been graded.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Info -->
+    <div>
+        <div class="card" style="background: var(--bg-secondary); border-style: dashed;">
+            <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md);">Actionable Insights</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+                Student performance analytics and effectiveness metrics are currently being calculated in the
+                background. Check back soon for detailed reports.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Edit Quiz: {{ quiz.title }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Header -->
+    <div style="margin-bottom: var(--space-xl); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="margin-bottom: var(--space-xs);">Edit Quiz</h2>
+            <p style="color: var(--text-muted);">Update metadata or regenerate questions.</p>
+        </div>
+        <a href="{% url 'quiz:list' %}" class="btn btn-ghost">Back to List</a>
+    </div>
+
+    <!-- 1. Metadata Form -->
+    <div class="card" style="margin-bottom: var(--space-xl);">
+        <h3 class="card-title" style="margin-bottom: var(--space-lg);">Quiz Metadata</h3>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save">
+
+            <div class="form-group">
+                <label for="title" class="form-label">Quiz Title</label>
+                <input type="text" id="title" name="title" class="form-input" value="{{ quiz.title }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea id="description" name="description" class="form-input"
+                    rows="3">{{ quiz.description }}</textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-secondary">Save Metadata</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2. Regenerate Section -->
+    <div class="card" style="border: 1px solid var(--accent-primary);">
+        <h3 class="card-title" style="color: var(--accent-primary); margin-bottom: var(--space-md);">Regenerate
+            Questions</h3>
+        <p style="color: var(--text-secondary); margin-bottom: var(--space-lg); font-size: 0.95rem;">
+            Unhappy with the current questions? You can regenerate them using AI based on the original source.
+            <br>
+            <strong style="color: var(--error);">Warning: This will delete all existing questions and answers for this
+                quiz!</strong>
+        </p>
+
+        {% if source %}
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="regenerate">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                <div class="form-group">
+                    <label for="num_questions" class="form-label">Number of Questions</label>
+                    <input type="number" id="num_questions" name="num_questions" class="form-input"
+                        value="{{ quiz.questions.count }}" min="1" max="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="difficulty" class="form-label">Difficulty</label>
+                    <select id="difficulty" name="difficulty" class="form-input" style="padding-right: 2rem;">
+                        <option value="easy" {% if is_easy %}selected{% endif %}>Easy</option>
+                        <option value="medium" {% if is_medium %}selected{% endif %}>Medium</option>
+                        <option value="hard" {% if is_hard %}selected{% endif %}>Hard</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Question Types</label>
+                <div style="display: flex; gap: var(--space-md); flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" name="question_types" value="multiple_choice" checked>
+                        <span>Multiple Choice</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" name="question_types" value="true_false">
+                        <span>True/False</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" name="question_types" value="fill_blank">
+                        <span>Fill in the Blank</span>
+                    </label>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-primary"
+                    onclick="return confirm('Are you sure? This will replace all current questions.');">
+                    ⚡ Regenerate Quiz
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="empty-state" style="padding: var(--space-lg);">
+            <p>Cannot regenerate: Source document is missing or deleted.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+﻿{% extends 'base.html' %}
+
+{% block page_title %}System Administration{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'core:select_role' %}" class="btn btn-secondary">
+    <span>🎭 Change View</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">Enterprise-wide overview for PELITA platform.</p>
+</div>
+
+<!-- Admin Stats -->
+<div class="stats-grid">
+    <div class="card" style="border-left: 4px solid var(--accent-primary);">
+        <div
+            style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
+            System Users</div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary); line-height: 1;">
+            {{ total_users }}
+        </div>
+        <a href="{% url 'core:admin_user_list' %}" class="btn btn-ghost"
+            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">Manage Directory →</a>
+    </div>
+
+    <div class="card" style="border-left: 4px solid var(--success);">
+        <div
+            style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
+            Managed Sources</div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--success); line-height: 1;">
+            {{ total_sources }}
+        </div>
+        <a href="{% url 'core:source_list' %}" class="btn btn-ghost"
+            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">Review Global Data →</a>
+    </div>
+
+    <div class="card" style="border-left: 4px solid var(--info);">
+        <div
+            style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
+            Server Health</div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--info); line-height: 1;">Optimal</div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-lg);">Node: PELITA-PRIMARY-01
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-xl);">
+    <!-- Left Column: User Audit -->
+    <div>
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <div
+                style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="font-size: 1.1rem; font-weight: 600;">Recent Platform Activity</h3>
+                <a href="{% url 'core:admin_user_list' %}" style="font-size: 0.85rem;">Directory Audit</a>
+            </div>
+            <div style="max-height: 500px; overflow-y: auto;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead
+                        style="background: var(--bg-secondary); font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">
+                        <tr>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Username</th>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Tier</th>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Join Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in recent_users %}
+                        <tr style="border-bottom: 1px solid var(--bg-tertiary);">
+                            <td style="padding: var(--space-md) var(--space-lg);">
+                                <div style="font-weight: 600;">{{ u.username }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ u.email }}</div>
+                            </td>
+                            <td style="padding: var(--space-md) var(--space-lg);">
+                                <span
+                                    style="background: var(--bg-tertiary); padding: 4px 10px; border-radius: 4px; font-size: 0.7rem; color: var(--text-secondary); font-weight: 600;">
+                                    {{ u.profile.get_tier_display }}
+                                </span>
+                            </td>
+                            <td
+                                style="padding: var(--space-md) var(--space-lg); font-size: 0.85rem; color: var(--text-secondary);">
+                                {{ u.date_joined|date:"M d, Y" }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3"
+                                style="padding: var(--space-xl); text-align: center; color: var(--text-muted);">No
+                                recent sign-ups recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Shortcuts -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div class="card">
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: var(--space-lg);">Administrative Quick-Load
+            </h3>
+            <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+                <a href="{% url 'core:admin_user_create' %}" class="btn btn-primary"
+                    style="justify-content: flex-start; width: 100%;">
+                    <span>👤 Register New Faculty</span>
+                </a>
+                <a href="{% url 'core:source_add' %}" class="btn btn-secondary"
+                    style="justify-content: flex-start; width: 100%;">
+                    <span>📁 Index Global Content</span>
+                </a>
+                <a href="/admin/auth/group/" class="btn btn-secondary"
+                    style="justify-content: flex-start; width: 100%;">
+                    <span>🔒 Permission Groups</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="card" style="background: var(--accent-glow); border-color: var(--accent-primary);">
+            <h3
+                style="font-size: 1.1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--accent-primary);">
+                Management Focus</h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary);">Currently viewing platform-wide metrics.
+                Technical logs and advanced overrides are available in the Django Backend.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

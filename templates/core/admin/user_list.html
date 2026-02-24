@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block page_title %}User Management{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'core:admin_user_create' %}" class="btn btn-primary">
+    <span>+ Add New User</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="padding: 0; overflow: hidden;">
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="background: var(--bg-tertiary); border-bottom: 1px solid var(--bg-tertiary);">
+                    <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
+                        User Info</th>
+                    <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
+                        Access Level</th>
+                    <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
+                        Reviewer</th>
+                    <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
+                        Last Active</th>
+                    <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700; text-align: right;">
+                        Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr style="border-bottom: 1px solid var(--bg-tertiary); transition: background var(--transition-fast);"
+                    onmouseover="this.style.background='var(--bg-hover)'"
+                    onmouseout="this.style.background='transparent'">
+                    <td style="padding: var(--space-md) var(--space-lg);">
+                        <div style="font-weight: 600; color: var(--text-primary);">{{ u.username }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ u.email|default:"No email" }}</div>
+                        {% if u.is_superuser %}
+                        <span
+                            style="font-size: 0.7rem; background: rgba(239, 68, 68, 0.1); color: var(--error); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--error); margin-top: 4px; display: inline-block;">Superuser</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: var(--space-md) var(--space-lg);">
+                        {% if u.profile.tier == 'L3' %}
+                        <span
+                            style="background: rgba(99, 102, 241, 0.1); color: var(--accent-primary); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                            <span
+                                style="width: 6px; height: 6px; background: var(--accent-primary); border-radius: 50%;"></span>
+                            Administrator
+                        </span>
+                        {% elif u.profile.tier == 'L2' %}
+                        <span
+                            style="background: rgba(245, 158, 11, 0.1); color: var(--warning); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                            <span
+                                style="width: 6px; height: 6px; background: var(--warning); border-radius: 50%;"></span>
+                            Reviewer
+                        </span>
+                        {% else %}
+                        <span
+                            style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                            <span
+                                style="width: 6px; height: 6px; background: var(--success); border-radius: 50%;"></span>
+                            Student
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-secondary); font-size: 0.9rem;">
+                        {% if u.profile.assigned_reviewer %}
+                        {{ u.profile.assigned_reviewer.username }}
+                        {% else %}
+                        <span style="color: var(--text-muted); font-style: italic;">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.9rem;">
+                        {{ u.profile.last_activity|date:"M d, H:i" }}
+                    </td>
+                    <td style="padding: var(--space-md) var(--space-lg); text-align: right;">
+                        <a href="{% url 'core:admin_user_edit' u.id %}" class="btn btn-secondary"
+                            style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                            Edit
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
+                        No users found in the system.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

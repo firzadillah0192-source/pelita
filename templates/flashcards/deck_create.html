@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Create Deck{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">Deck Name</label>
+            <input type="text" name="name" class="form-input" placeholder="e.g., Python Advanced" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-input" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Color</label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                {% for color in colors %}
+                <label style="cursor: pointer;">
+                    <input type="radio" name="color" value="{{ color }}" {% if forloop.first %}checked{% endif %}
+                        style="display: none;">
+                    <span class="color-option" style="--bg-color: {{ color }};"></span>
+                </label>
+                {% endfor %}
+            </div>
+            <style>
+                .color-option {
+                    display: block;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    border: 2px solid transparent;
+                    background-color: var(--bg-color);
+                }
+
+                input[type="radio"]:checked+.color-option {
+                    box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary);
+                }
+            </style>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Link to Source (Optional)</label>
+            <select name="source_id" class="form-input">
+                <option value="">-- No Source --</option>
+                {% for source in sources %}
+                <option value="{{ source.pk }}">{{ source.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'flashcards:list' %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create Deck</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

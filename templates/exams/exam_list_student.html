@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}My Assigned Exams - PELITA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>My Assigned Exams</h1>
+</div>
+
+<div class="card">
+    <div class="list-group list-group-flush">
+        {% for exam in exams %}
+        <div class="list-group-item p-3">
+            <div class="d-flex w-100 justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-1">{{ exam.source_quiz.title }}</h5>
+                    <p class="mb-1">Assigned by: <strong>{{ exam.creator.username }}</strong></p>
+                    <small class="text-muted">Assigned: {{ exam.assigned_at|date:"M d, Y" }}</small>
+                </div>
+                <div class="text-end">
+                    {% if exam.status == 'completed' %}
+                    <span class="badge bg-success mb-2">Score: {{ exam.score|floatformat:1 }}%</span><br>
+                    <a href="{% url 'exams:detail' exam.id %}" class="btn btn-sm btn-outline-secondary">View Result</a>
+                    {% elif exam.status == 'in_progress' %}
+                    <span class="badge bg-warning text-dark mb-2">In Progress</span><br>
+                    <a href="{% url 'exams:take' exam.id %}" class="btn btn-sm btn-primary">Continue Exam</a>
+                    {% else %}
+                    <span class="badge bg-secondary mb-2">Pending</span><br>
+                    <a href="{% url 'exams:start' exam.id %}" class="btn btn-sm btn-primary">Start Exam</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="list-group-item text-center py-5 text-muted">
+            <p class="mb-3">You have no pending exams.</p>
+            <a href="{% url 'quiz:list' %}" class="btn btn-outline-secondary">Practice/Self-Study</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

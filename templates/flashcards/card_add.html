@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Add Card{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h3 class="card-title">Add to {{ deck.name }}</h3>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">Front (Question)</label>
+            <textarea name="front" class="form-input" rows="3" required autofocus></textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Back (Answer)</label>
+            <textarea name="back" class="form-input" rows="5" required></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'flashcards:deck_detail' deck.pk %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Add Card</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

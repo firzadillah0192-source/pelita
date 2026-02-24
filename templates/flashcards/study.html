@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Study: {{ deck.name }}{% endblock %}
+
+{% block content %}
+<div class="study-container"
+    style="max-width: 700px; margin: 0 auto; padding: var(--space-xl) var(--space-md); min-height: 80vh; display: flex; flex-direction: column;">
+
+    <!-- Progress Header -->
+    <div
+        style="display: flex; justify-content: space-between; margin-bottom: var(--space-lg); color: var(--text-secondary); font-size: 0.9rem;">
+        <span id="progress-text">Card 1 / {{ total_due }}</span>
+        <span id="time-spent">00:00</span>
+    </div>
+
+    <!-- Flashcard Area -->
+    <div id="card-area" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+        <!-- Content injected by JS -->
+    </div>
+
+    <!-- Controls Area -->
+    <div id="controls-area" style="margin-top: var(--space-xl); min-height: 80px;">
+        <!-- Show Answer Button -->
+        <button id="btn-show-answer" class="btn btn-primary btn-lg w-full" onclick="showAnswer()">
+            Show Answer <span style="opacity: 0.7; font-size: 0.8em; margin-left: 8px;">(Space)</span>
+        </button>
+
+        <!-- Rating Buttons (Hidden initially) -->
+        <div id="rating-buttons" class="grid-4" style="display: none; gap: var(--space-sm);">
+            <button class="rating-btn again" onclick="rateCard(0)">
+                <div class="label">Again</div>
+                <div class="interval">&lt; 1m</div>
+            </button>
+            <button class="rating-btn hard" onclick="rateCard(1)">
+                <div class="label">Hard</div>
+                <div class="interval">2d</div>
+            </button>
+            <button class="rating-btn good" onclick="rateCard(2)">
+                <div class="label">Good</div>
+                <div class="interval">4d</div>
+            </button>
+            <button class="rating-btn easy" onclick="rateCard(3)">
+                <div class="label">Easy</div>
+                <div class="interval">7d</div>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .card-content {
+        background: var(--surface-light);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: var(--space-xl);
+        font-size: 1.25rem;
+        line-height: 1.6;
+        text-align: center;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .card-divider {
+        height: 1px;
+        background: var(--border-color);
+        margin: var(--space-lg) 0;
+        width: 100%;
+    }
+
+    .rating-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space-md);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        background: var(--surface-light);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .rating-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .rating-btn .label {
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .rating-btn .interval {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+
+    .rating-btn.again {
+        border-top: 3px solid #ff4d4d;
+    }
+
+    .rating-btn.hard {
+        border-top: 3px solid #ffaa00;
+    }
+
+    .rating-btn.good {
+        border-top: 3px solid #00cc66;
+    }
+
+    .rating-btn.easy {
+        border-top: 3px solid #00aaff;
+    }
+
+    .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    @media (max-width: 600px) {
+        .grid-4 {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+</style>
+
+<script>
+    const cards = {{ cards| safe }};
+    let currentIndex = 0;
+    let startTime = Date.now();
+    let cardStartTime = Date.now();
+    let isAnswerShown = false;
+
+    const cardArea = document.getElementById('card-area');
+    const btnShowAnswer = document.getElementById('btn-show-answer');
+    const ratingButtons = document.getElementById('rating-buttons');
+    const progressText = document.getElementById('progress-text');
+    const timerElement = document.getElementById('time-spent');
+
+    setInterval(() => {
+        const seconds = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const secs = (seconds % 60).toString().padStart(2, '0');
+        timerElement.textContent = `${mins}:${secs}`;
+    }, 1000);
+
+    function renderCard() {
+        if (currentIndex >= cards.length) {
+            window.location.href = "{% url 'flashcards:deck_detail' deck.pk %}";
+            return;
+        }
+
+        const card = cards[currentIndex];
+        progressText.textContent = `Card ${currentIndex + 1} / ${cards.length}`;
+
+        isAnswerShown = false;
+        btnShowAnswer.style.display = 'block';
+        ratingButtons.style.display = 'none';
+
+        cardArea.innerHTML = `
+            <div class="card-content">
+                <div style="font-weight: 500; margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase;">Question</div>
+                <div>${card.front}</div>
+            </div>
+        `;
+
+        cardStartTime = Date.now();
+    }
+
+    window.showAnswer = function () {
+        if (isAnswerShown) return;
+
+        const card = cards[currentIndex];
+        isAnswerShown = true;
+
+        cardArea.innerHTML = `
+            <div class="card-content">
+                <div style="font-weight: 500; margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase;">Question</div>
+                <div>${card.front}</div>
+                <div class="card-divider"></div>
+                <div style="font-weight: 500; margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase;">Answer</div>
+                <div>${card.back}</div>
+            </div>
+        `;
+
+        btnShowAnswer.style.display = 'none';
+        ratingButtons.style.display = 'grid';
+    };
+
+    window.rateCard = async function (quality) {
+        const card = cards[currentIndex];
+        const responseTime = Date.now() - cardStartTime;
+
+        cardArea.style.opacity = '0.5';
+
+        try {
+            await apiRequest(`/flashcards/card/${card.id}/review/`, 'POST', {
+                quality: quality,
+                response_time: responseTime
+            });
+
+            currentIndex++;
+            cardArea.style.opacity = '1';
+            renderCard();
+
+        } catch (error) {
+            console.error(error);
+            showToast('Error saving review', 'error');
+            cardArea.style.opacity = '1';
+        }
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            if (!isAnswerShown) {
+                showAnswer();
+                e.preventDefault();
+            }
+        }
+
+        if (isAnswerShown) {
+            if (e.key === '1') rateCard(0);
+            if (e.key === '2') rateCard(1);
+            if (e.key === '3') rateCard(2);
+            if (e.key === '4') rateCard(3);
+        }
+    });
+
+    if (cards.length > 0) {
+        renderCard();
+    } else {
+        cardArea.innerHTML = '<div class="text-center p-8">No cards to study!</div>';
+        btnShowAnswer.style.display = 'none';
+    }
+</script>
+{% endblock %}

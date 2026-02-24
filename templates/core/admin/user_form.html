@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Create New User{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-input" id="username" name="username" placeholder="e.g., maheza" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" class="form-input" id="email" name="email" placeholder="e.g., user@example.com"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="tier" class="form-label">Role / Access Level</label>
+                <select class="form-input" id="tier" name="tier" required>
+                    {% for code, label in tiers %}
+                    <option value="{{ code }}" {% if code == 'L1' %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="display: flex; align-items: center; gap: var(--space-sm); cursor: pointer;">
+                <input type="checkbox" id="auto_generate_password" name="auto_generate_password" checked
+                    style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
+                <label for="auto_generate_password" class="form-label"
+                    style="margin-bottom: 0; cursor: pointer;">Auto-generate Password</label>
+            </div>
+
+            <div class="form-group" id="password-group" style="display: none;">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-input" id="password" name="password">
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: var(--space-xs);">Leave blank if
+                    auto-generating.</p>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+                <a href="{% url 'core:admin_user_list' %}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create User</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.getElementById('auto_generate_password').addEventListener('change', function () {
+        const passwordGroup = document.getElementById('password-group');
+        if (this.checked) {
+            passwordGroup.style.display = 'none';
+        } else {
+            passwordGroup.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}

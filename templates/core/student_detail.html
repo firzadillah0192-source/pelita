@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ student.username }}'s Profile{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: var(--space-xl);">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">{{ student.username }}</h2>
+            <p class="card-subtitle">{{ profile.tier|default:"L1" }} Student • Joined {{ student.date_joined|date:"M Y"
+                }}</p>
+        </div>
+        <div>
+            <a href="{% url 'exams:create' %}?student_id={{ student.id }}" class="btn btn-primary">Assign New Exam</a>
+        </div>
+    </div>
+
+    <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 0;">
+        <div style="text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Self-Practice Quizzes</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ quizzes.count }}</div>
+        </div>
+        <div style="text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Avg Quiz Score</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ avg_quiz_score }}%</div>
+        </div>
+        <div style="text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Exams Completed</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ exams.count }}</div>
+        </div>
+        <div style="text-align: center;">
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Avg Exam Score</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ avg_exam_score }}%</div>
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+    <!-- Column 1: Exams -->
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom: var(--space-md);">Exam History</h3>
+        {% if exams %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for exam in exams %}
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--bg-tertiary); border-radius: var(--radius-md);">
+                <div>
+                    <div style="font-weight: 500;">{{ exam.title }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ exam.assigned_at|date:"d M Y" }}</div>
+                </div>
+                <div style="text-align: right;">
+                    <span class="badge"
+                        style="background: {% if exam.status == 'completed' or exam.status == 'graded' %}var(--success){% else %}var(--warning){% endif %}; color: #fff; padding: 2px 6px; font-size: 0.7rem;">
+                        {{ exam.get_status_display }}
+                    </span>
+                    {% if exam.score > 0 %}
+                    <div style="font-weight: 700; font-size: 0.9rem; margin-top: 2px;">{{ exam.score }}%
+                    </div>
+                    {% endif %}
+                </div>
+                <a href="{% url 'exams:detail' exam.id %}" class="btn btn-ghost" style="padding: 4px 8px;">View</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted);">No exams assigned yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Column 2: Sources & Practice -->
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom: var(--space-md);">Learning Sources</h3>
+        {% if sources %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for source in sources %}
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--bg-tertiary); border-radius: var(--radius-md);">
+                <div>
+                    <div style="font-weight: 500;">{{ source.name }}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ source.get_source_type_display }}</div>
+                </div>
+                <a href="{% url 'core:source_detail' source.id %}" class="btn btn-ghost"
+                    style="padding: 4px 8px;">View</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted);">Student hasn't added any sources.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

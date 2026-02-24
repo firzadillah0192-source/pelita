@@ -1,0 +1,219 @@
+"""
+AI Generator for PELITA
+Uses Gemini (via CLI Proxy) to generate flashcards and quiz questions
+"""
+import json
+import re
+from openai import OpenAI
+from django.conf import settings
+
+
+class AIGenerator:
+    """
+    AI-powered content generator using Gemini via CLI Proxy
+    """
+    
+    def __init__(self):
+        self.client = OpenAI(
+            api_key=getattr(settings, 'GEMINI_PROXY_KEY', 'sk-rahasia-project-charter'),
+            base_url=getattr(settings, 'GEMINI_PROXY_URL', 'http://127.0.0.1:8317/v1'),
+        )
+        self.model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+    
+    def generate_flashcards(self, content: str, num_cards: int = 10) -> list:
+        """
+        Generate flashcards from content
+        """
+        if not content or not content.strip():
+            raise ValueError("Content is empty")
+        
+        prompt = f"""You are an expert educator creating flashcards for effective learning.
+
+Based on the following learning material, create exactly {num_cards} flashcards.
+
+RULES:
+1. Each flashcard should test ONE specific concept
+2. Front: Clear, concise question or term
+3. Back: Direct answer with key details
+4. Cover the most important concepts
+5. Use simple, clear language
+6. Vary question types (definition, concept, application)
+
+LEARNING MATERIAL:
+{content[:8000]}
+
+Respond ONLY with a valid JSON array in this exact format:
+[
+  {{"front": "question or term here", "back": "answer or definition here"}},
+  ...
+]
+
+Generate exactly {num_cards} flashcards as a JSON array:"""
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an expert educator. Always respond with valid JSON only."
+                    },
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.7,
+            )
+            
+            result = response.choices[0].message.content.strip()
+            
+            # Parse JSON from response
+            cards = self._parse_json_response(result)
+            
+            if not cards:
+                raise ValueError("No valid flashcards generated")
+            
+            return cards[:num_cards]
+        
+        except Exception as e:
+            print(f"Error generating flashcards: {e}")
+            raise
+    
+    def generate_quiz(
+        self,
+        content: str,
+        num_questions: int = 10,
+        difficulty: str = 'medium',
+        question_types: list = None
+    ) -> list:
+        """
+        Generate quiz questions from content
+        
+        Args:
+            content: The learning material text
+            num_questions: Number of questions to generate
+            difficulty: 'easy', 'medium', or 'hard'
+            question_types: List of types ['multiple_choice', 'true_false', 'fill_blank']
+        
+        Returns:
+            List of question dicts
+        """
+        if question_types is None:
+            question_types = ['multiple_choice']
+        
+        types_str = ', '.join(question_types)
+        
+        difficulty_guide = {
+            'easy': "Basic recall and simple understanding. Questions should be straightforward.",
+            'medium': "Requires understanding and some application. Include some 'why' questions.",
+            'hard': "Requires analysis, application, and deeper understanding. Include scenario-based questions."
+        }
+        
+        prompt = f"""You are an expert educator creating quiz questions for assessment.
+
+Based on the following learning material, create exactly {num_questions} quiz questions.
+
+DIFFICULTY LEVEL: {difficulty.upper()}
+{difficulty_guide.get(difficulty, difficulty_guide['medium'])}
+
+QUESTION TYPES TO USE: {types_str}
+
+RULES:
+1. Cover important concepts from the material
+2. For multiple_choice: 4 options, exactly 1 correct
+3. For true_false: Statement with clear true/false answer
+4. For fill_blank: Sentence with ONE blank, answer is a single word/phrase
+5. Include brief explanation for each answer
+6. Vary the topics covered
+
+LEARNING MATERIAL:
+{content[:8000]}
+
+Respond ONLY with a valid JSON array in this exact format:
+[
+  {{
+    "type": "multiple_choice",
+    "question": "What is X?",
+    "options": [
+      {{"text": "Option A", "is_correct": false}},
+      {{"text": "Option B", "is_correct": true}},
+      {{"text": "Option C", "is_correct": false}},
+      {{"text": "Option D", "is_correct": false}}
+    ],
+    "explanation": "Brief explanation of the correct answer"
+  }},
+  {{
+    "type": "true_false",
+    "question": "Statement that is true or false",
+    "options": [
+      {{"text": "True", "is_correct": true}},
+      {{"text": "False", "is_correct": false}}
+    ],
+    "explanation": "Why this is true/false"
+  }},
+  {{
+    "type": "fill_blank",
+    "question": "The capital of Indonesia is ___.",
+    "options": [
+      {{"text": "Jakarta", "is_correct": true}}
+    ],
+    "explanation": "Brief explanation"
+  }}
+]
+
+Generate exactly {num_questions} questions as a JSON array:"""
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an expert educator. Always respond with valid JSON only."
+                    },
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.7,
+            )
+            
+            result = response.choices[0].message.content.strip()
+            
+            # Parse JSON from response
+            questions = self._parse_json_response(result)
+            
+            if not questions:
+                raise ValueError("No valid questions generated")
+            
+            return questions[:num_questions]
+        
+        except Exception as e:
+            print(f"Error generating quiz: {e}")
+            raise
+    
+    def _parse_json_response(self, response: str) -> list:
+        """
+        Parse JSON from AI response, handling markdown code blocks
+        """
+        # Remove markdown code blocks if present
+        response = response.strip()
+        
+        # Try to find JSON array in the response
+        patterns = [
+            r'```json\s*([\s\S]*?)\s*```',  # ```json ... ```
+            r'```\s*([\s\S]*?)\s*```',       # ``` ... ```
+            r'\[[\s\S]*\]',                   # Direct JSON array
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, response)
+            if match:
+                json_str = match.group(1) if match.lastindex else match.group(0)
+                try:
+                    return json.loads(json_str)
+                except json.JSONDecodeError:
+                    continue
+        
+        # Last resort: try parsing the whole response
+        try:
+            return json.loads(response)
+        except json.JSONDecodeError:
+            print(f"Failed to parse JSON from response: {response[:500]}")
+            return []

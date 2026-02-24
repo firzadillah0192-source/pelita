@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Edit Deck: {{ deck.title }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+
+    <div style="margin-bottom: var(--space-xl); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="margin-bottom: var(--space-xs);">Edit Deck</h2>
+            <p style="color: var(--text-muted);">Update deck details.</p>
+        </div>
+        <a href="{% url 'flashcards:list' %}" class="btn btn-ghost">Back to List</a>
+    </div>
+
+    <div class="card">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="title" class="form-label">Deck Title</label>
+                <input type="text" id="title" name="title" class="form-input" value="{{ deck.title }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea id="description" name="description" class="form-input"
+                    rows="3">{{ deck.description }}</textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: var(--space-sm);">
+                <a href="{% url 'flashcards:deck_delete' deck.pk %}" class="btn btn-ghost" style="color: var(--error);"
+                    onclick="return confirm('Are you sure? This will delete the deck and all cards.');">Delete Deck</a>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

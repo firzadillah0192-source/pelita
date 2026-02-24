@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Choose Your Perspective{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 4rem auto; text-align: center;">
+    <h1
+        style="font-size: 2.5rem; font-weight: 800; margin-bottom: var(--space-md); background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+        Welcome back, {{ user.username }}
+    </h1>
+    <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 3rem;">
+        How would you like to use PELITA today?
+    </p>
+
+    <div
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-xl); align-items: stretch;">
+        <!-- Student Card -->
+        <a href="{% url 'core:switch_role' %}?role=student"
+            style="text-decoration: none; color: inherit; transition: transform 0.3s ease;">
+            <div class="card"
+                style="padding: 3rem 2rem; border: 2px solid transparent; height: 100%; transition: all 0.3s ease; cursor: pointer; display: flex; flex-direction: column;"
+                onmouseover="this.style.borderColor='var(--accent-primary)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(99, 102, 241, 0.1)';"
+                onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
+                <div style="font-size: 4rem; margin-bottom: var(--space-lg);">📖</div>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Student</h2>
+                <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
+                    Access your flashcards, generate quizzes, and complete assigned exams to sharpen your knowledge.
+                </p>
+                <div class="btn btn-secondary" style="margin-top: var(--space-xl); width: 100%;">Enter Student Mode
+                </div>
+            </div>
+        </a>
+
+        <!-- Reviewer Card (Always shown for L2, also shown for L3 now) -->
+        {% if user.profile.can_review %}
+        <a href="{% url 'core:switch_role' %}?role=reviewer"
+            style="text-decoration: none; color: inherit; transition: transform 0.3s ease;">
+            <div class="card"
+                style="padding: 3rem 2rem; border: 2px solid transparent; height: 100%; transition: all 0.3s ease; cursor: pointer; display: flex; flex-direction: column;"
+                onmouseover="this.style.borderColor='var(--success)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(16, 185, 129, 0.1)';"
+                onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
+                <div style="font-size: 4rem; margin-bottom: var(--space-lg);">👨‍🏫</div>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Reviewer</h2>
+                <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
+                    Monitor your assigned students, create personalized exams, and provide feedback on their progress.
+                </p>
+                <div class="btn btn-secondary"
+                    style="margin-top: var(--space-xl); width: 100%; border-color: var(--success); color: var(--success);">
+                    Enter Reviewer Mode
+                </div>
+            </div>
+        </a>
+        {% endif %}
+
+        <!-- Administrator Card -->
+        {% if user.profile.is_L3 %}
+        <a href="{% url 'core:switch_role' %}?role=admin"
+            style="text-decoration: none; color: inherit; transition: transform 0.3s ease;">
+            <div class="card"
+                style="padding: 3rem 2rem; border: 2px solid transparent; height: 100%; transition: all 0.3s ease; cursor: pointer; display: flex; flex-direction: column;"
+                onmouseover="this.style.borderColor='var(--accent-secondary)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(139, 92, 246, 0.1)';"
+                onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
+                <div style="font-size: 4rem; margin-bottom: var(--space-lg);">🛠️</div>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Administrator</h2>
+                <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
+                    Manage the entire platform, user access, and oversee all student performance and content sources.
+                </p>
+                <div class="btn btn-primary" style="margin-top: var(--space-xl); width: 100%;">
+                    Enter Administrator Mode
+                </div>
+            </div>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

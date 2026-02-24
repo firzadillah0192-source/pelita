@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Quiz Results{% endblock %}
+
+{% block content %}
+<div class="result-container" style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Score Card -->
+    <div class="card" style="text-align: center; margin-bottom: var(--space-xl); padding: var(--space-2xl);">
+        <div style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: var(--space-md);">
+            You scored
+        </div>
+        <div
+            style="font-size: 4rem; font-weight: 800; line-height: 1; margin-bottom: var(--space-md); color: {% if attempt.score >= 80 %}var(--success){% elif attempt.score >= 50 %}var(--warning){% else %}var(--error){% endif %};">
+            {{ attempt.score }}%
+        </div>
+        <div style="color: var(--text-secondary); margin-bottom: var(--space-xl);">
+            {{ attempt.total_correct }} out of {{ attempt.total_questions }} correct
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: var(--space-md);">
+            <a href="{% url 'quiz:detail' quiz.pk %}" class="btn btn-secondary">Back to Details</a>
+            <a href="{% url 'quiz:start' quiz.pk %}" class="btn btn-primary">Retake Quiz</a>
+            <a href="{% url 'core:dashboard' %}" class="btn btn-ghost">Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Answer Review -->
+    <h3 style="margin-bottom: var(--space-lg);">Review Answers</h3>
+
+    {% for answer in answers %}
+    <div class="card"
+        style="margin-bottom: var(--space-lg); border-left: 4px solid {% if answer.is_correct %}var(--success){% else %}var(--error){% endif %};">
+        <div style="margin-bottom: var(--space-md);">
+            <span style="font-weight: 600; font-size: 1.1rem;">{{ forloop.counter }}.</span>
+            <span style="font-size: 1.1rem;">{{ answer.question.question_text }}</span>
+        </div>
+
+        <div
+            style="background: var(--bg-tertiary); padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-md);">
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Your Answer:</div>
+            <div
+                style="color: {% if answer.is_correct %}var(--success){% else %}var(--error){% endif %}; font-weight: 500;">
+                {% if answer.question.question_type == 'fill_blank' %}
+                {{ answer.text_answer }}
+                {% else %}
+                {{ answer.selected_option.text }}
+                {% endif %}
+            </div>
+
+            {% if not answer.is_correct %}
+            <div
+                style="margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid rgba(255,255,255,0.1);">
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px;">Correct Answer:</div>
+                <div style="color: var(--success);">
+                    {% if answer.question.question_type == 'fill_blank' %}
+                    {% for opt in answer.question.options.all %}
+                    {% if opt.is_correct %}{{ opt.text }}{% endif %}
+                    {% endfor %}
+                    {% else %}
+                    {% for opt in answer.question.options.all %}
+                    {% if opt.is_correct %}{{ opt.text }}{% endif %}
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if answer.question.explanation %}
+        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+            <strong>Explanation:</strong> {{ answer.question.explanation }}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

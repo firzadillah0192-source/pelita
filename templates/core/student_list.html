@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block page_title %}My Students{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Student Management</h2>
+        <p class="card-subtitle">Overview of all students assigned to you.</p>
+    </div>
+
+    <div class="activity-list">
+        {% for student in my_students %}
+        <div
+            style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <!-- Avatar -->
+                <div
+                    style="width: 40px; height: 40px; background: var(--bg-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--accent-primary);">
+                    {{ student.username|slice:":1"|upper }}
+                </div>
+
+                <!-- Info -->
+                <div>
+                    <div style="font-weight: 600; font-size: 1rem; color: var(--text-primary);">
+                        {{ student.username }}
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                        {{ student.email }} • Joined {{ student.date_joined|date:"M Y" }}
+                    </div>
+
+                    <!-- Stats with forced single-line structure -->
+                    <div style="margin-top: 4px; display: flex; gap: 8px; font-size: 0.8rem;">
+                        <span style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px;">
+                            🎯 {{ student.quiz_count }} Quizzes
+                        </span>
+                        <span style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px;">
+                            ⭐ Avg: {{ student.avg_score|default:0|stringformat:".0f" }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div style="display: flex; gap: var(--space-sm);">
+                <a href="{% url 'core:student_detail' student.id %}" class="btn btn-secondary">
+                    <span>📊 Analytics</span>
+                </a>
+                <a href="{% url 'exams:create' %}?student_id={{ student.id }}" class="btn btn-primary">
+                    <span>📝 Assign Exam</span>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
+            <p>No students assigned.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

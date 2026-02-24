@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PELITA - Personal E-Learning Intelligent Teaching Assistant">
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <title>{% block title %}PELITA - AI Learning Assistant{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+    <style>
+        .no-sidebar .sidebar {
+            display: none;
+        }
+
+        .no-sidebar .main-content {
+            margin-left: 0;
+        }
+
+        .no-sidebar .top-bar {
+            display: none;
+        }
+
+        .sidebar-nav .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin: var(--space-lg) var(--space-md) var(--space-xs);
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body class="{% if not user.is_authenticated %}no-sidebar{% endif %}">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">💡</span>
+                <span class="logo-text">PELITA</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            {% if is_role_selected %}
+            <a href="{% url 'core:dashboard' %}"
+                class="nav-item {% if request.path == '/dashboard/' %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Dashboard Home</span>
+            </a>
+
+            {% if active_role == 'admin' %}
+            <!-- ADMIN MODE NAVIGATION -->
+            <div class="nav-section-title">System Management</div>
+            <a href="{% url 'core:admin_user_list' %}"
+                class="nav-item {% if 'manage/users' in request.path %}active{% endif %}">
+                <span class="nav-icon">👥</span>
+                <span class="nav-label">User Management</span>
+            </a>
+            <a href="{% url 'core:source_list' %}" class="nav-item {% if 'sources' in request.path %}active{% endif %}">
+                <span class="nav-icon">📚</span>
+                <span class="nav-label">Global Sources</span>
+            </a>
+            <a href="/admin/" class="nav-item" target="_blank">
+                <span class="nav-icon">⚙️</span>
+                <span class="nav-label">Django Backend</span>
+            </a>
+            {% elif active_role == 'reviewer' %}
+            <!-- REVIEWER MODE NAVIGATION -->
+            <div class="nav-section-title">Reviewer Tools</div>
+            <a href="{% url 'core:student_list' %}"
+                class="nav-item {% if 'students' in request.path %}active{% endif %}">
+                <span class="nav-icon">👩‍🎓</span>
+                <span class="nav-label">My Students</span>
+            </a>
+            <a href="{% url 'exams:list' %}" class="nav-item {% if 'exams' in request.path %}active{% endif %}">
+                <span class="nav-icon">📝</span>
+                <span class="nav-label">Grading Center</span>
+            </a>
+            {% else %}
+            <!-- STUDENT MODE NAVIGATION -->
+            <div class="nav-section-title">Learning Center</div>
+            <a href="{% url 'core:source_list' %}" class="nav-item {% if 'sources' in request.path %}active{% endif %}">
+                <span class="nav-icon">📚</span>
+                <span class="nav-label">My Sources</span>
+            </a>
+            <a href="{% url 'flashcards:list' %}"
+                class="nav-item {% if 'flashcards' in request.path %}active{% endif %}">
+                <span class="nav-icon">🎴</span>
+                <span class="nav-label">My Flashcards</span>
+            </a>
+            <a href="{% url 'quiz:list' %}" class="nav-item {% if 'quiz' in request.path %}active{% endif %}">
+                <span class="nav-icon">📝</span>
+                <span class="nav-label">My Quizzes</span>
+            </a>
+            <a href="{% url 'exams:list' %}" class="nav-item {% if 'exams' in request.path %}active{% endif %}">
+                <span class="nav-icon">🎓</span>
+                <span class="nav-label">My Exams</span>
+            </a>
+            {% endif %}
+
+            <div class="nav-links" style="margin-top: auto; padding-top: var(--space-xl);">
+                {% if user.profile.can_review %}
+                <a href="{% url 'core:select_role' %}" class="nav-item"
+                    style="border-top: 1px solid var(--bg-tertiary); border-radius: 0; padding-top: var(--space-lg);">
+                    <span class="nav-icon">🎭</span>
+                    <span class="nav-label">Change View Mode</span>
+                </a>
+                {% endif %}
+            </div>
+            {% else %}
+            <div
+                style="padding: var(--space-xl); text-align: center; color: var(--text-muted); font-size: 0.85rem; opacity: 0.6;">
+                <p>Please select a perspective to access tools.</p>
+            </div>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <div style="margin-bottom: var(--space-md); padding: 0 var(--space-sm);">
+                {% if user.is_authenticated %}
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 2px;">Signed in as</div>
+                <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;">{{ user.username }}</div>
+                {% if is_role_selected %}
+                <div class="badge"
+                    style="background: var(--accent-glow); color: var(--accent-primary); font-size: 0.65rem; padding: 2px 8px; text-transform: uppercase; font-weight: 700;">
+                    {{ active_role|title }}
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+                {% if user.is_authenticated %}
+                <form action="{% url 'logout' %}" method="post" style="width: 100%;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary"
+                        style="width: 100%; justify-content: center; gap: 8px; border-color: var(--bg-tertiary); font-size: 0.85rem;">
+                        <span>🚪</span> Logout
+                    </button>
+                </form>
+                {% endif %}
+
+                <button class="theme-toggle" onclick="toggleTheme()"
+                    style="width: 100%; justify-content: center; background: var(--bg-tertiary); border: none; border-radius: var(--radius-md); padding: var(--space-xs); cursor: pointer; display: flex; align-items: center; color: var(--text-primary);">
+                    <span class="theme-icon">🌙</span> <span style="font-size: 0.8rem; margin-left: 8px;">Switch
+                        Theme</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+            <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+            <div class="top-bar-actions">
+                {% block top_actions %}{% endblock %}
+            </div>
+        </header>
+
+        <div class="content-area">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Generate Flashcards{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h3 class="card-title">Generate from {{ source.name }}</h3>
+    </div>
+
+    <form method="post" onsubmit="showLoading(this)">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">New Deck Name</label>
+            <input type="text" name="deck_name" class="form-input" value="{{ source.name }} Flashcards" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Number of Cards</label>
+            <input type="number" name="num_cards" class="form-input" value="10" min="5" max="20" required>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
+                Recommended: 10-15 cards per generation for best quality using Gemini.
+            </p>
+        </div>
+
+        <div class="alert alert-info">
+            <span style="font-size: 1.2rem; margin-right: 8px;">🤖</span>
+            AI will analyze the content and generate Q&A pairs suitable for spaced repetition.
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                Generate Cards
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function showLoading(form) {
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Generating...';
+    }
+</script>
+{% endblock %}

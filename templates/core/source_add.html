@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Add Source{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">Source Name</label>
+            <input type="text" name="name" class="form-input" placeholder="e.g., Python Basics" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Source Type</label>
+            <select name="source_type" class="form-input" id="sourceType">
+                <option value="notion">Notion Page</option>
+                <option value="url">Public URL</option>
+                <option value="text">Paste Text</option>
+                <option value="pdf">PDF Document</option>
+                <option value="docx">Word Document</option>
+            </select>
+        </div>
+
+        <div id="notionFields">
+            <div class="form-group">
+                <label class="form-label" id="externalIdLabel">Notion Page ID or URL</label>
+                <input type="text" name="external_id" class="form-input" placeholder="https://..." id="externalIdInput">
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
+                    Ensure content is publicly accessible.
+                </p>
+            </div>
+        </div>
+
+        <div id="fileFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Upload Document</label>
+                <input type="file" name="file" class="form-input" accept=".pdf,.docx">
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
+                    Supported formats: PDF, DOCX (Word)
+                </p>
+            </div>
+        </div>
+
+        <div id="textFields" style="display: none;">
+            <div class="form-group">
+                <label class="form-label">Content</label>
+                <textarea name="content_raw" class="form-input"
+                    style="height: 200px; font-family: monospace;"></textarea>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'core:source_list' %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">Add Source</button>
+        </div>
+    </form>
+</div>
+
+{% block extra_js %}
+<script>
+    const sourceType = document.getElementById('sourceType');
+    const notionFields = document.getElementById('notionFields');
+    const textFields = document.getElementById('textFields');
+    const fileFields = document.getElementById('fileFields');
+    const externalIdLabel = document.getElementById('externalIdLabel');
+    const externalIdInput = document.getElementById('externalIdInput');
+
+    sourceType.addEventListener('change', () => {
+        const val = sourceType.value;
+
+        // Reset all
+        notionFields.style.display = 'none';
+        textFields.style.display = 'none';
+        fileFields.style.display = 'none';
+
+        if (val === 'notion' || val === 'url') {
+            notionFields.style.display = 'block';
+            if (val === 'url') {
+                externalIdLabel.textContent = 'Public URL';
+                externalIdInput.placeholder = 'https://example.com/article';
+            } else {
+                externalIdLabel.textContent = 'Notion Page ID';
+                externalIdInput.placeholder = 'https://notion.so/...';
+            }
+        } else if (val === 'text') {
+            textFields.style.display = 'block';
+        } else if (val === 'pdf' || val === 'docx') {
+            fileFields.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}
+
+{% endblock %}

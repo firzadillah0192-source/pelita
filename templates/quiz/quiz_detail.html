@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ quiz.title }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'quiz:start' quiz.pk %}" class="btn btn-primary">
+    <span>Start Quiz</span>
+</a>
+<a href="{% url 'quiz:delete' quiz.pk %}" class="btn btn-error" onclick="return confirm('Delete this quiz?')">
+    <span>Delete</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid" style="display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-xl);">
+
+    <!-- Attempts History -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">History</h3>
+        </div>
+
+        {% if attempts %}
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--bg-tertiary); text-align: left;">
+                    <th style="padding: var(--space-sm); color: var(--text-muted);">Date</th>
+                    <th style="padding: var(--space-sm); color: var(--text-muted);">Questions</th>
+                    <th style="padding: var(--space-sm); color: var(--text-muted);">Score</th>
+                    <th style="padding: var(--space-sm); color: var(--text-muted);">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for attempt in attempts %}
+                <tr style="border-bottom: 1px solid var(--bg-tertiary);">
+                    <td style="padding: var(--space-md);">{{ attempt.completed_at|date:"M d, Y H:i" }}</td>
+                    <td style="padding: var(--space-md);">{{ attempt.total_correct }} / {{ attempt.total_questions }}
+                    </td>
+                    <td style="padding: var(--space-md);">
+                        <span
+                            style="font-weight: 600; color: {% if attempt.score >= 80 %}var(--success){% elif attempt.score >= 50 %}var(--warning){% else %}var(--error){% endif %};">
+                            {{ attempt.score }}%
+                        </span>
+                    </td>
+                    <td style="padding: var(--space-md);">
+                        <a href="{% url 'quiz:result' attempt.pk %}" class="btn btn-ghost"
+                            style="padding: 4px 8px;">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state" style="padding: var(--space-xl);">
+            <p>You haven't taken this quiz yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Info Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Quiz Info</h3>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Difficulty</span>
+                    <span style="text-transform: capitalize;">{{ quiz.difficulty }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Questions</span>
+                    <span>{{ quiz.total_questions }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-muted);">Created</span>
+                    <span>{{ quiz.created_at|date:"M d, Y" }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if quiz.source %}
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Source</h3>
+            </div>
+            <a href="{% url 'core:source_detail' quiz.source.pk %}" style="display: block; font-weight: 500;">
+                {{ quiz.source.name }}
+            </a>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+                {{ quiz.source.get_source_type_display }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

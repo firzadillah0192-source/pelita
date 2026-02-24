@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Generate Quiz{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h3 class="card-title">Generate from {{ source.name }}</h3>
+    </div>
+
+    <form method="post" onsubmit="showLoading(this)">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">Quiz Title</label>
+            <input type="text" name="title" class="form-input" value="Quiz: {{ source.name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Difficulty</label>
+            <select name="difficulty" class="form-input">
+                <option value="easy">Easy (Basic Recall)</option>
+                <option value="medium" selected>Medium (Understanding)</option>
+                <option value="hard">Hard (Application)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Number of Questions</label>
+            <input type="number" name="num_questions" class="form-input" value="10" min="5" max="20" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Question Types</label>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" name="question_types" value="multiple_choice" checked>
+                    <span>Multiple Choice</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" name="question_types" value="true_false" checked>
+                    <span>True / False</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" name="question_types" value="fill_blank">
+                    <span>Fill in the Blank</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="alert alert-info">
+            <span style="font-size: 1.2rem; margin-right: 8px;">🤖</span>
+            AI will create questions based on the content and specified difficulty.
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                Generate Quiz
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function showLoading(form) {
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Generating...';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{{ deck.name }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'flashcards:card_add' deck.pk %}" class="btn btn-primary">
+    <span>+ Add Card</span>
+</a>
+<a href="{% url 'flashcards:study' deck.pk %}" class="btn btn-secondary">
+    <span>Study Now</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid" style="display: grid; grid-template-columns: 3fr 1fr; gap: var(--space-xl);">
+
+    <!-- Cards List -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Cards ({{ cards|length }})</h3>
+            </div>
+
+            {% if cards %}
+            <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+                {% for card in cards %}
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-md); background: var(--bg-tertiary); border-radius: var(--radius-md);">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 500; margin-bottom: 4px;">{{ card.front|truncatechars:100 }}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">{{ card.back|truncatechars:100 }}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: var(--space-sm); margin-left: var(--space-md);">
+                        <a href="{% url 'flashcards:card_edit' card.pk %}" class="btn btn-ghost"
+                            style="padding: 4px 8px;">✎</a>
+                        <a href="{% url 'flashcards:card_delete' card.pk %}" class="btn btn-ghost"
+                            style="padding: 4px 8px; color: var(--error);"
+                            onclick="return confirm('Delete this card?')">🗑</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: var(--space-xl);">
+                <p>No cards in this deck.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats Sidebar -->
+    <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Deck Stats</h3>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--text-muted);">Total Cards</span>
+                    <span style="font-weight: 600;">{{ deck.total_cards }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--text-muted);">Due Today</span>
+                    <span style="font-weight: 600; color: var(--warning);">{{ deck.due_cards }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--text-muted);">New Cards</span>
+                    <span style="font-weight: 600; color: var(--info);">{{ deck.new_cards }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if deck.source %}
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Source</h3>
+            </div>
+            <a href="{% url 'core:source_detail' deck.source.pk %}" style="display: block; font-weight: 500;">
+                {{ deck.source.name }}
+            </a>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+                {{ deck.source.get_source_type_display }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
