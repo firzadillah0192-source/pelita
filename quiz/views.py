@@ -64,7 +64,7 @@ def quiz_detail(request, pk):
     else:
         quiz = get_object_or_404(Quiz, pk=pk, user=request.user)
         
-    attempts = quiz.attempts.all().order_by('-completed_at')[:10]
+    attempts = quiz.attempts.all().order_by('-completed_at')
     
     context = {
         'quiz': quiz,
