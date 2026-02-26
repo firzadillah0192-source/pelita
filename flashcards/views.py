@@ -276,6 +276,7 @@ def generate_cards(request, source_pk):
         
         deck_name = request.POST.get('deck_name', source.name)
         num_cards = int(request.POST.get('num_cards', 10))
+        language = request.POST.get('language', 'Indonesian')
         
         try:
             content = source.content_parsed or source.content_raw
@@ -287,6 +288,7 @@ def generate_cards(request, source_pk):
             cards_data = generator.generate_flashcards(
                 content=content,
                 num_cards=num_cards,
+                language=language,
             )
             
             # Create deck and cards

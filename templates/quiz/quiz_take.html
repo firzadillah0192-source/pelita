@@ -24,6 +24,11 @@
             <div class="quiz-question-text">
                 {{ forloop.counter }}. {{ question.question_text }}
             </div>
+            {% if question.image_url %}
+            <div style="margin-bottom: var(--space-md); text-align: center;">
+                <img src="{{ question.image_url }}" alt="Question Image" style="max-width: 100%; max-height: 400px; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+            </div>
+            {% endif %}
 
             <div class="quiz-options">
                 {% if question.question_type == 'fill_blank' %}
@@ -42,16 +47,16 @@
             <div style="display: flex; justify-content: space-between; margin-top: var(--space-xl);">
                 {% if not forloop.first %}
                 <button type="button" class="btn btn-secondary"
-                    onclick="prevQuestion({{ forloop.counter0 }})">Previous</button>
+                    onclick="prevQuestion({{ forloop.counter0 }})">{% if user.profile.language_preference == 'en' %}Previous{% else %}Sebelumnya{% endif %}</button>
                 {% else %}
                 <div></div>
                 {% endif %}
 
                 {% if not forloop.last %}
                 <button type="button" class="btn btn-primary"
-                    onclick="nextQuestion({{ forloop.counter0 }})">Next</button>
+                    onclick="nextQuestion({{ forloop.counter0 }})">{% if user.profile.language_preference == 'en' %}Next{% else %}Selanjutnya{% endif %}</button>
                 {% else %}
-                <button type="submit" class="btn btn-primary">Submit Quiz</button>
+                <button type="submit" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Submit Quiz{% else %}Kumpulkan Kuis{% endif %}</button>
                 {% endif %}
             </div>
         </div>
@@ -156,14 +161,23 @@
                 btn.textContent = 'Submitting...';
             }
 
-            const result = await apiRequest("{% url 'quiz:submit' attempt.pk %}", 'POST', {
-                answers: answers
+            const response = await fetch("{% url 'quiz:submit' attempt.pk %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ answers: answers })
             });
+            const result = await response.json();
 
             if (result.success) {
                 window.location.href = result.redirect_url;
             } else {
-                alert('Error submitting quiz');
+                alert(result.error || 'Error submitting quiz');
+                if (result.redirect_url) {
+                    window.location.href = result.redirect_url;
+                }
                 if (btn) btn.disabled = false;
             }
 

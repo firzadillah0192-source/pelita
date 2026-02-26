@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Email - PELITA{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { margin: 0; padding: 0; }
+    .sidebar, .top-bar { display: none !important; }
+    .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; height: 100vh !important; }
+
+    :root {
+        --login-bg: radial-gradient(circle at top left, #4f46e5, transparent 40%),
+            radial-gradient(circle at bottom right, #db2777, transparent 40%),
+            #0f172a;
+        --login-card-bg: rgba(30, 41, 59, 0.7);
+        --login-text: #ffffff;
+        --login-subtitle: #94a3b8;
+    }
+
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100vw;
+        height: 100vh;
+        background: var(--login-bg);
+        background-attachment: fixed;
+        background-size: cover;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 500px;
+        padding: 48px;
+        background: var(--login-card-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        text-align: center;
+        position: relative;
+    }
+
+    .login-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: linear-gradient(90deg, #6366f1, #10b981);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-card">
+        <div style="font-size: 4rem; margin-bottom: 24px;">📧</div>
+        <h2 style="font-size: 2.2rem; font-weight: 800; margin-bottom: 16px; color: var(--login-text);">Check Your Inbox</h2>
+        <p style="color: var(--login-subtitle); line-height: 1.6; margin-bottom: 32px; font-size: 1.1rem;">
+            We've sent an activation link to:<br>
+            <strong style="color: #6366f1;">{{ email }}</strong>
+        </p>
+
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 16px; margin-bottom: 32px; border: 1px solid rgba(255,255,255,0.1); text-align: left;">
+            <p style="font-size: 0.9rem; color: var(--login-subtitle); margin-bottom: 8px; font-weight: 600;">Next steps:</p>
+            <ul style="font-size: 0.85rem; color: var(--login-subtitle); padding-left: 20px; margin: 0;">
+                <li style="margin-bottom: 8px;">Find the email from <strong>noreply@pelita.ai</strong></li>
+                <li style="margin-bottom: 8px;">Click the <strong>activation link</strong> inside</li>
+                <li>Start your learning journey!</li>
+            </ul>
+        </div>
+
+        <p style="font-size: 0.85rem; color: var(--login-subtitle);">
+            Didn't get the email? Check your spam folder or <a href="{% url 'login' %}" style="color: #6366f1; font-weight: 600; text-decoration: none;">try signing in</a>.
+        </p>
+    </div>
+</div>
+{% endblock %}

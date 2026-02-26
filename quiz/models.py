@@ -23,6 +23,7 @@ class Quiz(models.Model):
     source = models.ForeignKey(ContentSource, on_delete=models.SET_NULL, null=True, blank=True)
     difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='medium')
     description = models.TextField(blank=True)
+    version = models.IntegerField(default=1, help_text="Current active version")
     time_limit_minutes = models.IntegerField(default=0, help_text="0 = no time limit")
     passing_score = models.FloatField(default=60.0, help_text="Percentage 0-100")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -37,7 +38,7 @@ class Quiz(models.Model):
     
     @property
     def total_questions(self):
-        return self.questions.count()
+        return self.questions.filter(version=self.version).count()
 
 
 class Question(models.Model):
@@ -54,6 +55,10 @@ class Question(models.Model):
     question_type = models.CharField(max_length=20, choices=QUESTION_TYPES, default='multiple_choice')
     question_text = models.TextField()
     explanation = models.TextField(blank=True, help_text="Explanation shown after answering")
+    analysis = models.TextField(blank=True, help_text="Short analysis of why this answer is correct/incorrect")
+    reference_url = models.URLField(max_length=500, blank=True, null=True, help_text="Learning reference URL from documentation")
+    image_url = models.URLField(max_length=1000, blank=True, null=True, help_text="Valid image URL if the question requires an image")
+    version = models.IntegerField(default=1)
     order = models.IntegerField(default=0)
     
     class Meta:
@@ -90,6 +95,7 @@ class QuizAttempt(models.Model):
     score = models.FloatField(default=0, help_text="Percentage score 0-100")
     total_correct = models.IntegerField(default=0)
     total_questions = models.IntegerField(default=0)
+    quiz_version = models.IntegerField(default=1)
     
     class Meta:
         ordering = ['-started_at']

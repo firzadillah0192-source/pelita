@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}500 - Server Error{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: var(--space-2xl);">
+    <div style="font-size: 6rem; margin-bottom: var(--space-lg); filter: drop-shadow(0 0 20px rgba(239, 68, 68, 0.3));">🔧</div>
+    <h1 style="font-size: 3rem; font-weight: 800; margin-bottom: var(--space-md); color: var(--text-primary);">Terjadi Kesalahan Server</h1>
+    <p style="font-size: 1.1rem; color: var(--text-muted); max-width: 500px; line-height: 1.6; margin-bottom: var(--space-2xl);">
+        Sistem kami sedang mengalami kendala teknis. Tim kami (AI) sedang berusaha memperbaikinya. Silakan coba lagi nanti.
+    </p>
+    
+    <div style="display: flex; gap: var(--space-md);">
+        <a href="{% url 'core:dashboard' %}" class="btn btn-primary" style="padding: 12px 32px;">Ke Dashboard</a>
+        <a href="mailto:admin@pelita.ai" class="btn btn-secondary" style="padding: 12px 32px;">Lapor Admin</a>
+    </div>
+</div>
+{% endblock %}

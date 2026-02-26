@@ -20,8 +20,7 @@
     <form id="quiz-form" onsubmit="submitQuiz(event)">
 
         {% for question in questions %}
-        <div class="quiz-question" id="q-{{ question.pk }}" {% if not forloop.first %}style="display: none;" {% endif
-            %}>
+        <div class="quiz-question" id="q-{{ question.pk }}" {% if not forloop.first %}style="display: none;"{% endif %}>
             <div class="quiz-question-text">
                 {{ forloop.counter }}. {{ question.question_text }}
             </div>
@@ -43,16 +42,16 @@
             <div style="display: flex; justify-content: space-between; margin-top: var(--space-xl);">
                 {% if not forloop.first %}
                 <button type="button" class="btn btn-secondary"
-                    onclick="prevQuestion({{ forloop.counter0 }})">Previous</button>
+                    onclick="prevQuestion({{ forloop.counter0 }})">{% if user.profile.language_preference == 'en' %}Previous{% else %}Sebelumnya{% endif %}</button>
                 {% else %}
                 <div></div>
                 {% endif %}
 
                 {% if not forloop.last %}
                 <button type="button" class="btn btn-primary"
-                    onclick="nextQuestion({{ forloop.counter0 }})">Next</button>
+                    onclick="nextQuestion({{ forloop.counter0 }})">{% if user.profile.language_preference == 'en' %}Next{% else %}Selanjutnya{% endif %}</button>
                 {% else %}
-                <button type="submit" class="btn btn-primary">Submit Quiz</button>
+                <button type="submit" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Submit Quiz{% else %}Kumpulkan Kuis{% endif %}</button>
                 {% endif %}
             </div>
         </div>

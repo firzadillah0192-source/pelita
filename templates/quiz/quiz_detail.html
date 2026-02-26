@@ -7,7 +7,7 @@
     <span>Start Quiz</span>
 </a>
 <a href="{% url 'quiz:delete' quiz.pk %}" class="btn btn-error" onclick="return confirm('Delete this quiz?')">
-    <span>Delete</span>
+    <span>{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</span>
 </a>
 {% endblock %}
 
@@ -25,7 +25,7 @@
             <thead>
                 <tr style="border-bottom: 1px solid var(--bg-tertiary); text-align: left;">
                     <th style="padding: var(--space-sm); color: var(--text-muted);">Date</th>
-                    <th style="padding: var(--space-sm); color: var(--text-muted);">Questions</th>
+                    <th style="padding: var(--space-sm); color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Questions{% else %}Pertanyaan{% endif %}</th>
                     <th style="padding: var(--space-sm); color: var(--text-muted);">Score</th>
                     <th style="padding: var(--space-sm); color: var(--text-muted);">Action</th>
                 </tr>
@@ -42,9 +42,10 @@
                             {{ attempt.score }}%
                         </span>
                     </td>
-                    <td style="padding: var(--space-md);">
+                    <td style="padding: var(--space-md); display: flex; gap: var(--space-sm);">
                         <a href="{% url 'quiz:result' attempt.pk %}" class="btn btn-ghost"
                             style="padding: 4px 8px;">View</a>
+                        <a href="{% url 'quiz:attempt_delete' attempt.pk %}" class="btn btn-ghost" style="padding: 4px 8px; color: var(--error);" onclick="return confirm('{% if user.profile.language_preference == 'en' %}Delete this history?{% else %}Hapus riwayat ini?{% endif %}')">{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -66,11 +67,11 @@
 
             <div style="display: flex; flex-direction: column; gap: var(--space-md);">
                 <div style="display: flex; justify-content: space-between;">
-                    <span style="color: var(--text-muted);">Difficulty</span>
+                    <span style="color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Difficulty{% else %}Tingkat Kesulitan{% endif %}</span>
                     <span style="text-transform: capitalize;">{{ quiz.difficulty }}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                    <span style="color: var(--text-muted);">Questions</span>
+                    <span style="color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Questions{% else %}Pertanyaan{% endif %}</span>
                     <span>{{ quiz.total_questions }}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">

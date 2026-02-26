@@ -127,7 +127,7 @@
     <span>↻ Sync Content</span>
 </a>
 <a href="{% url 'core:source_delete' source.pk %}" class="btn btn-error" onclick="return confirm('Are you sure?')">
-    <span>Delete</span>
+    <span>{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</span>
 </a>
 {% endblock %}
 
@@ -137,7 +137,7 @@
     <!-- Main Content -->
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Content Preview</h3>
+            <h3 class="card-title">{% if user.profile.language_preference == 'en' %}Content Preview{% else %}Pratinjau Konten{% endif %}</h3>
             <div class="card-subtitle">
                 {% if source.content_parsed %}
                 {{ source.content_parsed|length }} characters
@@ -182,10 +182,10 @@
 
             <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
                 <a href="{% url 'flashcards:generate' source.pk %}" class="btn btn-secondary">
-                    <span class="nav-icon">🎴</span> Generate Flashcards
+                    <span class="nav-icon">🎴</span> {% if user.profile.language_preference == 'en' %}Generate Flashcards{% else %}Buat Flashcard{% endif %}
                 </a>
-                <a href="{% url 'quiz:generate' source.pk %}" class="btn btn-secondary">
-                    <span class="nav-icon">📝</span> Generate Quiz
+                <a href="{% url 'quiz:generate_from_source' source.pk %}" class="btn btn-secondary">
+                    <span class="nav-icon">📝</span> {% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis{% endif %}
                 </a>
             </div>
         </div>
@@ -206,7 +206,7 @@
                     <span>{{ source.created_at|date:"M d, Y" }}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                    <span style="color: var(--text-muted);">Status</span>
+                    <span style="color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Status{% else %}Status{% endif %}</span>
                     {% if source.content_parsed %}
                     <span style="color: var(--success);">Synced</span>
                     {% else %}

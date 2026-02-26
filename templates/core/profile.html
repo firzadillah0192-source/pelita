@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block page_title %}{% if user.profile.language_preference == 'en' %}Profile Settings{% else %}Pengaturan Profil{% endif %}{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto; display: grid; gap: var(--space-xl);">
+
+    <!-- 1. General Settings -->
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom: var(--space-lg);">
+            {% if user.profile.language_preference == 'en' %}General Settings{% else %}Pengaturan Umum{% endif %}
+        </h3>
+        
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+            
+            <div class="form-group">
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Username{% else %}Nama Pengguna{% endif %}</label>
+                <input type="text" name="username" class="form-input" value="{{ user.username }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Email{% else %}Email{% endif %}</label>
+                <input type="email" class="form-input" value="{{ user.email }}" disabled style="opacity: 0.7; cursor: not-allowed;" title="Email cannot be changed directly">
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">
+                    {% if user.profile.language_preference == 'en' %}Email cannot be changed directly. Contact admin if needed.{% else %}Email tidak dapat diubah langsung. Hubungi admin jika perlu.{% endif %}
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Language Preference{% else %}Pilihan Bahasa{% endif %}</label>
+                <select name="language" class="form-input">
+                    <option value="id" {% if user_lang == 'id' %}selected{% endif %}>Bahasa Indonesia</option>
+                    <option value="en" {% if user_lang == 'en' %}selected{% endif %}>English</option>
+                </select>
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">
+                    {% if user.profile.language_preference == 'en' %}Choose the language for the platform interface.{% else %}Pilih bahasa untuk antarmuka platform.{% endif %}
+                </small>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-primary">
+                    {% if user.profile.language_preference == 'en' %}Save Changes{% else %}Simpan Perubahan{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 2. Security (Change Password) -->
+    <div class="card" style="border: 1px solid var(--accent-primary);">
+        <h3 class="card-title" style="color: var(--accent-primary); margin-bottom: var(--space-md);">
+            {% if user.profile.language_preference == 'en' %}Security & Password{% else %}Keamanan & Sandi{% endif %}
+        </h3>
+        
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_password">
+            
+            {% for field in password_form %}
+            <div class="form-group">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">{{ field.help_text|safe }}</small>
+                {% endif %}
+                {% if field.errors %}
+                <div style="color: var(--error); margin-top: 5px; font-size: 0.85rem;">{{ field.errors.as_text }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-secondary">
+                    {% if user.profile.language_preference == 'en' %}Update Password{% else %}Perbarui Sandi{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<!-- Auto style the newly rendered django password form fields -->
+<style>
+    form input[type="password"] {
+        display: block;
+        width: 100%;
+        padding: var(--space-sm) var(--space-md);
+        background: var(--bg-secondary);
+        border: 1px solid var(--bg-tertiary);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.95rem;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    form input[type="password"]:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+</style>
+{% endblock %}

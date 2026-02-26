@@ -113,6 +113,13 @@ class UserProfile(models.Model):
     )
     last_activity = models.DateTimeField(auto_now=True)
     auto_password = models.CharField(max_length=128, null=True, blank=True, help_text="Stores the auto-generated password for convenience")
+    is_approved = models.BooleanField(default=False)
+    language_preference = models.CharField(
+        max_length=10, 
+        choices=[('id', 'Bahasa Indonesia'), ('en', 'English')], 
+        default='en',
+        help_text="User's preferred UI language"
+    )
     
     def __str__(self):
         return f"{self.user.username} - {self.get_tier_display()}"
@@ -140,3 +147,50 @@ class UserProfile(models.Model):
     @property
     def can_review(self):
         return self.tier in ['L2', 'L3'] or self.user.is_superuser
+
+
+# ==========================================
+# SUPPORT TICKETING & CHAT BOT
+# ==========================================
+
+class ChatFlowStep(models.Model):
+    title = models.CharField(max_length=100, help_text="Internal name of the step (e.g. FAQ 1)")
+    bot_message = models.TextField(help_text="Message shown to user in the chat bubble")
+    is_start = models.BooleanField(default=False, help_text="Is this the first message shown?")
+    is_form = models.BooleanField(default=False, help_text="Does this step ask the user to fill out a support ticket?")
+    form_fields = models.JSONField(default=list, blank=True, help_text="Custom form field definitions as JSON")
+    
+    def __str__(self):
+        return self.title
+
+class ChatFlowOption(models.Model):
+    step = models.ForeignKey(ChatFlowStep, on_delete=models.CASCADE, related_name='options')
+    label = models.CharField(max_length=200, help_text="Button text shown to user")
+    next_step = models.ForeignKey(ChatFlowStep, on_delete=models.SET_NULL, null=True, blank=True, related_name='incoming_options')
+    
+    def __str__(self):
+        return f"{self.step.title} -> {self.label}"
+
+class SupportTicket(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='support_tickets')
+    email = models.EmailField()
+    phone = models.CharField(max_length=50, blank=True)
+    issue = models.TextField()
+    status = models.CharField(max_length=20, choices=[('open', 'Open'), ('replied', 'Replied'), ('closed', 'Closed')], default='open')
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"Ticket #{self.id} - {self.user.username}"
+
+class SupportMessage(models.Model):
+    ticket = models.ForeignKey(SupportTicket, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE)
+    message = models.TextField(blank=True)
+    attachment = models.ImageField(upload_to='support_attachments/', null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+    
+    def __str__(self):
+        return f"Msg #{self.id} on Ticket #{self.ticket.id}"

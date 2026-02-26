@@ -1,0 +1,453 @@
+{% extends 'base.html' %}
+{% block page_title %}{% if user.profile.language_preference == 'en' %}Chatbot Visual Builder{% else %}Pembuat Visual Chatbot{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: var(--space-xl);">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 class="card-title">{% if user.profile.language_preference == 'en' %}Chat Flow Settings{% else %}Konfigurasi Alur Chat{% endif %}</h2>
+            <p class="card-subtitle">{% if user.profile.language_preference == 'en' %}Create chat messages and link them together as Menus.{% else %}Buat langkah chat dan hubungkan sebagai rute menu.{% endif %}</p>
+        </div>
+        <div>
+            <button class="btn btn-outline-secondary" onclick="addStep()">+ {% if user.profile.language_preference == 'en' %}Add Chat Step{% else %}Tambah Chat Step{% endif %}</button>
+            <button class="btn btn-primary" id="saveFlowBtn" onclick="saveFlow()">💾 {% if user.profile.language_preference == 'en' %}Save Configuration{% else %}Simpan Konfigurasi{% endif %}</button>
+        </div>
+    </div>
+</div>
+
+<div id="loading" style="text-align: center; padding: 40px;">
+    <div class="spinner" style="width: 40px; height: 40px; border-width: 4px;"></div>
+</div>
+
+<div id="builder-container" style="display: none; gap: 20px; align-items: stretch; min-height: 500px;">
+    <!-- LEFT SIDEBAR: List of Steps -->
+    <div class="card" style="width: 300px; display: flex; flex-direction: column; overflow: hidden; padding: 0;">
+        <div style="padding: 15px; border-bottom: 1px solid var(--bg-tertiary); background: var(--bg-secondary); font-weight: bold; color: var(--text-secondary);">
+            {% if user.profile.language_preference == 'en' %}Chat Steps List{% else %}Daftar Chat Step{% endif %}
+        </div>
+        <div id="step-list" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 5px;">
+            <!-- Step items injected here -->
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL: Editor -->
+    <div class="card" style="flex: 1; display: flex; flex-direction: column; position: relative;">
+        <div id="empty-state" style="display: flex; flex-direction: column; flex: 1; justify-content: center; align-items: center; color: var(--text-muted); padding: 40px;">
+            <div style="font-size: 3rem; margin-bottom: 15px;">👈</div>
+            <p>{% if user.profile.language_preference == 'en' %}Select a step from the left to edit it{% else %}Pilih Chat Step di sebelah kiri untuk mengedit{% endif %}</p>
+        </div>
+
+        <div id="editor-panel" style="display: none; flex-direction: column; gap: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--bg-tertiary); padding-bottom: 15px;">
+                <div style="flex: 1;">
+                    <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Step Title</label>
+                    <input type="text" id="edit-title" class="form-input" style="font-size: 1.1rem; font-weight: bold; width: 100%; max-width: 400px; padding: 8px 12px;" placeholder="e.g. Welcome Menu" oninput="updateCurrentStep('title', this.value)">
+                </div>
+                <button class="btn btn-outline-secondary btn-sm" style="color: var(--error); border-color: var(--error); margin-left: 15px;" onclick="deleteCurrentStep()">🗑️ Delete Step</button>
+            </div>
+
+            <div style="display: flex; gap: 20px; background: var(--bg-secondary); padding: 15px; border-radius: 8px; border: 1px solid var(--bg-tertiary);">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1;">
+                    <input type="radio" name="editStartNode" id="edit-is-start" onchange="setStartNodeFromEditor()"> 
+                    <div style="display: flex; flex-direction: column;">
+                        <strong style="color: var(--accent-primary);">📌 Is Start Menu</strong>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Users will see this first when they open chat.{% else %}Menu pertama yang muncul saat Chat dibuka.{% endif %}</span>
+                    </div>
+                </label>
+                
+                <div style="width: 1px; background: var(--bg-tertiary);"></div>
+
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1;">
+                    <input type="checkbox" id="edit-is-form" onchange="updateCurrentStep('is_form', this.checked); toggleFormInfo()"> 
+                    <div style="display: flex; flex-direction: column;">
+                        <strong>📋 Open Support Form</strong>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Stop showing options and ask user to submit a ticket.{% else %}Tampilkan Formulir Tiket kepada pengguna.{% endif %}</span>
+                    </div>
+                </label>
+            </div>
+
+            <div id="form-info-box" style="display: none;">
+                <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 15px;">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
+                        ℹ️ {% if user.profile.language_preference == 'en' %}Configure the form fields below. After user submits, they are <strong>auto-connected to live chat</strong> with Admin. An <strong>Image Attachment</strong> field is always included automatically.{% else %}Konfigurasi isian formulir di bawah. Setelah user submit, mereka <strong>otomatis masuk ke layar Chat</strong> dengan Admin. Kolom <strong>Lampiran Gambar</strong> selalu otomatis ditambahkan.{% endif %}
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <label style="font-size: 0.85rem; font-weight: bold; color: var(--text-primary);">📋 {% if user.profile.language_preference == 'en' %}Form Fields{% else %}Kolom Formulir{% endif %}</label>
+                    <button class="btn btn-sm btn-ghost" onclick="addFormField()">+ {% if user.profile.language_preference == 'en' %}Add Field{% else %}Tambah Kolom{% endif %}</button>
+                </div>
+                
+                <div id="form-fields-container" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Dynamic form fields injected here -->
+                </div>
+            </div>
+
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold; color: var(--text-primary); display: block; margin-bottom: 8px;">🤖 Bot Answer / Message</label>
+                <textarea id="edit-bot-message" class="form-input" rows="4" style="width: 100%; font-size: 0.95rem; line-height: 1.5;" oninput="updateCurrentStep('bot_message', this.value)" placeholder="Type what the bot should say..."></textarea>
+            </div>
+
+            <div style="border-top: 1px solid var(--bg-tertiary); padding-top: 20px; margin-top: 5px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <label style="font-size: 0.85rem; font-weight: bold; color: var(--text-primary);">📍 User Options (Routing Buttons)</label>
+                    <button class="btn btn-sm btn-ghost" onclick="addOptionToCurrent()">+ Add Button</button>
+                </div>
+                
+                <div id="options-container" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let steps = [];
+    let activeStepIndex = null;
+
+    // Fetch initial data
+    fetch("{% url 'core:admin_chatbot_api' %}")
+        .then(res => res.json())
+        .then(data => {
+            steps = data.steps || [];
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('builder-container').style.display = 'flex';
+            
+            // if unconfigured, initialize one
+            if(steps.length === 0) {
+                addStep();
+            } else {
+                renderSidebar();
+            }
+        });
+
+    function renderSidebar() {
+        const listContainer = document.getElementById('step-list');
+        listContainer.innerHTML = '';
+        
+        steps.forEach((step, index) => {
+            const el = document.createElement('div');
+            const isActive = index === activeStepIndex;
+            
+            el.className = 'step-list-item';
+            el.style.padding = '12px 15px';
+            el.style.borderRadius = '8px';
+            el.style.cursor = 'pointer';
+            el.style.border = isActive ? '1px solid var(--accent-primary)' : '1px solid transparent';
+            el.style.background = isActive ? 'rgba(var(--accent-primary-rgb), 0.1)' : 'var(--bg-primary)';
+            el.style.display = 'flex';
+            el.style.justifyContent = 'space-between';
+            el.style.alignItems = 'center';
+            el.style.transition = 'all 0.2s';
+            
+            let badge = step.is_start ? '<span style="font-size: 0.6rem; background: var(--accent-primary); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">START</span>' : '';
+            if(step.is_form) {
+                badge += '<span style="font-size: 0.6rem; background: var(--text-muted); color: white; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">FORM</span>';
+            }
+
+            el.innerHTML = `
+                <div style="font-size: 0.9rem; font-weight: ${isActive ? 'bold' : 'normal'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;">
+                    ${step.title || '<em>Untitled Step</em>'}
+                </div>
+                <div>${badge}</div>
+            `;
+            
+            el.onclick = () => selectStep(index);
+            listContainer.appendChild(el);
+        });
+    }
+
+    function selectStep(index) {
+        activeStepIndex = index;
+        renderSidebar(); // refresh styles
+        
+        const step = steps[index];
+        document.getElementById('empty-state').style.display = 'none';
+        document.getElementById('editor-panel').style.display = 'flex';
+        
+        // populate editor
+        document.getElementById('edit-title').value = step.title;
+        document.getElementById('edit-is-start').checked = step.is_start;
+        document.getElementById('edit-is-form').checked = step.is_form;
+        document.getElementById('edit-bot-message').value = step.bot_message;
+        
+        toggleFormInfo();
+        renderOptionsEditor();
+    }
+
+    function toggleFormInfo() {
+        const isForm = document.getElementById('edit-is-form').checked;
+        document.getElementById('form-info-box').style.display = isForm ? 'block' : 'none';
+        if(isForm) {
+            // Initialize default fields if empty
+            if(activeStepIndex !== null && (!steps[activeStepIndex].form_fields || steps[activeStepIndex].form_fields.length === 0)) {
+                steps[activeStepIndex].form_fields = [
+                    { name: 'phone', label: 'Phone / No. Telepon', type: 'tel', required: false, placeholder: 'No. Telepon (Opsional)' },
+                    { name: 'issue', label: 'Issue / Kendala', type: 'textarea', required: true, placeholder: 'Tulis kendala Anda di sini...' }
+                ];
+            }
+            renderFormFields();
+        }
+    }
+
+    function renderFormFields() {
+        const container = document.getElementById('form-fields-container');
+        if(!container || activeStepIndex === null) return;
+        container.innerHTML = '';
+
+        const fields = steps[activeStepIndex].form_fields || [];
+        
+        if(fields.length === 0) {
+            container.innerHTML = '<div style="text-align: center; padding: 15px; color: var(--text-muted); font-size: 0.85rem; border: 1px dashed var(--bg-tertiary); border-radius: 8px;">No form fields. Click "+ Add Field" to add one.</div>';
+            return;
+        }
+
+        fields.forEach((field, idx) => {
+            const el = document.createElement('div');
+            el.style.cssText = 'display: flex; gap: 10px; align-items: flex-start; padding: 12px; background: var(--bg-primary); border: 1px solid var(--bg-tertiary); border-radius: 8px;';
+            
+            let typeOptions = ['text', 'textarea', 'email', 'tel', 'select'].map(t => 
+                `<option value="${t}" ${field.type === t ? 'selected' : ''}>${t.charAt(0).toUpperCase() + t.slice(1)}</option>`
+            ).join('');
+
+            el.innerHTML = `
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="display: flex; gap: 8px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Label</label>
+                            <input type="text" class="form-input" style="padding: 5px 8px; font-size: 0.8rem; width: 100%; box-sizing: border-box;" value="${field.label}" oninput="updateFormField(${idx}, 'label', this.value)" placeholder="e.g. Email Address">
+                        </div>
+                        <div style="width: 110px;">
+                            <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Type</label>
+                            <select class="form-input" style="padding: 5px 8px; font-size: 0.8rem; width: 100%; box-sizing: border-box;" onchange="updateFormField(${idx}, 'type', this.value)">
+                                ${typeOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Placeholder</label>
+                            <input type="text" class="form-input" style="padding: 5px 8px; font-size: 0.8rem; width: 100%; box-sizing: border-box;" value="${field.placeholder || ''}" oninput="updateFormField(${idx}, 'placeholder', this.value)" placeholder="Hint text...">
+                        </div>
+                        <div style="width: 110px; display: flex; align-items: flex-end; padding-bottom: 2px;">
+                            <label style="display: flex; align-items: center; gap: 4px; font-size: 0.8rem; cursor: pointer;">
+                                <input type="checkbox" ${field.required ? 'checked' : ''} onchange="updateFormField(${idx}, 'required', this.checked)">
+                                Required
+                            </label>
+                        </div>
+                    </div>
+                    ${field.type === 'select' ? `
+                    <div style="margin-top: 6px;">
+                        <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Options Config (comma separated)</label>
+                        <input type="text" class="form-input" style="padding: 5px 8px; font-size: 0.8rem; width: 100%; box-sizing: border-box;" value="${field.options || ''}" oninput="updateFormField(${idx}, 'options', this.value)" placeholder="Email, WhatsApp, Phone Call">
+                    </div>
+                    ` : ''}
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 18px;">
+                    <button class="btn btn-sm" style="color: var(--text-muted); background: transparent; padding: 2px 6px; font-size: 0.8rem;" onclick="moveFormField(${idx}, -1)" title="Move Up" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                    <button class="btn btn-sm" style="color: var(--error); background: transparent; padding: 2px 6px; font-size: 1rem;" onclick="removeFormField(${idx})" title="Delete">&times;</button>
+                    <button class="btn btn-sm" style="color: var(--text-muted); background: transparent; padding: 2px 6px; font-size: 0.8rem;" onclick="moveFormField(${idx}, 1)" title="Move Down" ${idx === fields.length - 1 ? 'disabled' : ''}>▼</button>
+                </div>
+            `;
+            container.appendChild(el);
+        });
+    }
+
+    function addFormField() {
+        if(activeStepIndex === null) return;
+        if(!steps[activeStepIndex].form_fields) steps[activeStepIndex].form_fields = [];
+        steps[activeStepIndex].form_fields.push({
+            name: 'field_' + Date.now(),
+            label: 'New Field',
+            type: 'text',
+            required: false,
+            placeholder: ''
+        });
+        renderFormFields();
+    }
+
+    function removeFormField(idx) {
+        if(activeStepIndex === null) return;
+        steps[activeStepIndex].form_fields.splice(idx, 1);
+        renderFormFields();
+    }
+
+    function updateFormField(idx, field, value) {
+        if(activeStepIndex === null) return;
+        steps[activeStepIndex].form_fields[idx][field] = value;
+        // Auto-generate name from label
+        if(field === 'label') {
+            steps[activeStepIndex].form_fields[idx].name = value.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
+        }
+        if(field === 'type') {
+            renderFormFields();
+        }
+    }
+
+    function moveFormField(idx, direction) {
+        if(activeStepIndex === null) return;
+        const fields = steps[activeStepIndex].form_fields;
+        const newIdx = idx + direction;
+        if(newIdx < 0 || newIdx >= fields.length) return;
+        [fields[idx], fields[newIdx]] = [fields[newIdx], fields[idx]];
+        renderFormFields();
+    }
+
+    function renderOptionsEditor() {
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        const step = steps[activeStepIndex];
+        
+        if(step.options.length === 0) {
+            container.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85rem; border: 1px dashed var(--bg-tertiary); border-radius: 8px;">
+                No button options. User will be stuck here unless it's a Form ticket.
+            </div>`;
+            return;
+        }
+
+        step.options.forEach((opt, optIndex) => {
+            // Build dropdown
+            let dropdownOptionsHtml = `<option value="">-- {% if user.profile.language_preference == 'en' %}No Connection{% else %}Tidak Ada / Gantung{% endif %} --</option>`;
+            steps.forEach(s => {
+                const isSelected = (s.id == opt.next_step_id) ? 'selected' : '';
+                dropdownOptionsHtml += `<option value="${s.id}" ${isSelected}>Step: ${s.title}</option>`;
+            });
+
+            const optEl = document.createElement('div');
+            optEl.style.display = 'flex';
+            optEl.style.alignItems = 'center';
+            optEl.style.gap = '10px';
+            optEl.style.padding = '12px';
+            optEl.style.background = 'var(--bg-primary)';
+            optEl.style.border = '1px solid var(--bg-tertiary)';
+            optEl.style.borderRadius = '8px';
+
+            optEl.innerHTML = `
+                <div style="flex: 1;">
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Button Label</label>
+                    <input type="text" class="form-input" style="padding: 6px 10px; font-size: 0.85rem; width: 100%; box-sizing: border-box;" value="${opt.label}" oninput="updateOptionValue(${optIndex}, 'label', this.value)" placeholder="e.g. FAQ">
+                </div>
+                <div style="font-size: 1.2rem; color: var(--text-muted); margin-top: 15px;">&rarr;</div>
+                <div style="flex: 1;">
+                    <label style="font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 2px;">Goes To (Next Step)</label>
+                    <select class="form-input" style="padding: 6px 10px; font-size: 0.85rem; width: 100%; box-sizing: border-box; cursor: pointer;" onchange="updateOptionValue(${optIndex}, 'next_step_id', this.value)">
+                        ${dropdownOptionsHtml}
+                    </select>
+                </div>
+                <button class="btn btn-sm" style="color: var(--error); background: transparent; padding: 6px; margin-top: 15px; font-size: 1.1rem;" onclick="removeOptionFromCurrent(${optIndex})" title="Delete Button">&times;</button>
+            `;
+            container.appendChild(optEl);
+        });
+    }
+
+    function generateTempId() {
+        return 'temp-' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function addStep() {
+        const newStep = {
+            id: generateTempId(),
+            title: 'New Step',
+            bot_message: 'Type answer here...',
+            is_start: steps.length === 0,
+            is_form: false,
+            options: []
+        };
+        steps.push(newStep);
+        selectStep(steps.length - 1);
+    }
+
+    function deleteCurrentStep() {
+        if(activeStepIndex === null) return;
+        if(confirm("{% if user.profile.language_preference == 'en' %}Delete this chat step? All options pointing to it will be broken.{% else %}Hapus step ini? Segala rute menu yang mengarah ke sini juga akan ikut terhapus.{% endif %}")) {
+            steps.splice(activeStepIndex, 1);
+            activeStepIndex = null;
+            document.getElementById('editor-panel').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'flex';
+            renderSidebar();
+        }
+    }
+
+    function updateCurrentStep(field, value) {
+        if(activeStepIndex === null) return;
+        steps[activeStepIndex][field] = value;
+        if(field === 'title') renderSidebar();
+    }
+
+    function setStartNodeFromEditor() {
+        if(activeStepIndex === null) return;
+        steps.forEach((s, idx) => {
+            s.is_start = (idx === activeStepIndex);
+        });
+        renderSidebar();
+    }
+
+    function addOptionToCurrent() {
+        if(activeStepIndex === null) return;
+        steps[activeStepIndex].options.push({
+            label: 'New Button',
+            next_step_id: ''
+        });
+        renderOptionsEditor();
+    }
+
+    function removeOptionFromCurrent(optIndex) {
+        if(activeStepIndex === null) return;
+        steps[activeStepIndex].options.splice(optIndex, 1);
+        renderOptionsEditor();
+    }
+
+    function updateOptionValue(optIndex, field, value) {
+        if(activeStepIndex === null) return;
+        if(field === 'next_step_id' && value !== '') {
+            value = isNaN(value) ? value : parseInt(value);
+        }
+        steps[activeStepIndex].options[optIndex][field] = value;
+    }
+
+    function saveFlow() {
+        const btn = document.getElementById('saveFlowBtn');
+        const defaultText = btn.innerHTML;
+        btn.innerHTML = 'Saving...';
+        btn.disabled = true;
+
+        fetch("{% url 'core:admin_chatbot_api' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ steps: steps })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                alert("{% if user.profile.language_preference == 'en' %}Chat Flow configuration saved successfully!{% else %}Sistem rute chat berhasil disimpan!{% endif %}");
+                window.location.reload();
+            } else {
+                alert("Error: " + data.error);
+                btn.innerHTML = defaultText;
+                btn.disabled = false;
+            }
+        })
+        .catch(err => {
+            alert("Connection error.");
+            btn.innerHTML = defaultText;
+            btn.disabled = false;
+        });
+    }
+
+    // Styles for sidebar hover states
+    document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = `
+            .step-list-item:hover {
+                background-color: var(--bg-tertiary) !important;
+            }
+        `;
+        document.head.appendChild(style);
+    });
+</script>
+{% endblock %}

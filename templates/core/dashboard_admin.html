@@ -10,7 +10,7 @@
 
 {% block content %}
 <div style="margin-bottom: var(--space-xl);">
-    <p style="color: var(--text-secondary);">Enterprise-wide overview for PELITA platform.</p>
+    <p style="color: var(--text-secondary);">{% if user.profile.language_preference == 'en' %}Enterprise-wide overview for PELITA platform.{% else %}Tinjauan menyeluruh untuk platform PELITA.{% endif %}</p>
 </div>
 
 <!-- Admin Stats -->
@@ -18,30 +18,30 @@
     <div class="card" style="border-left: 4px solid var(--accent-primary);">
         <div
             style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
-            System Users</div>
+            {% if user.profile.language_preference == 'en' %}System Users{% else %}Pengguna Sistem{% endif %}</div>
         <div style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary); line-height: 1;">
             {{ total_users }}
         </div>
         <a href="{% url 'core:admin_user_list' %}" class="btn btn-ghost"
-            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">Manage Directory →</a>
+            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">{% if user.profile.language_preference == 'en' %}Manage Directory →{% else %}Kelola Direktori →{% endif %}</a>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--success);">
         <div
             style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
-            Managed Sources</div>
+            {% if user.profile.language_preference == 'en' %}Managed Sources{% else %}Sumber Terkelola{% endif %}</div>
         <div style="font-size: 2.5rem; font-weight: 700; color: var(--success); line-height: 1;">
             {{ total_sources }}
         </div>
         <a href="{% url 'core:source_list' %}" class="btn btn-ghost"
-            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">Review Global Data →</a>
+            style="padding-left: 0; margin-top: var(--space-md); font-size: 0.85rem;">{% if user.profile.language_preference == 'en' %}Review Global Data →{% else %}Tinjau Data Global →{% endif %}</a>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--info);">
         <div
             style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
-            Server Health</div>
-        <div style="font-size: 2.5rem; font-weight: 700; color: var(--info); line-height: 1;">Optimal</div>
+            {% if user.profile.language_preference == 'en' %}Server Health{% else %}Kesehatan Server{% endif %}</div>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--info); line-height: 1;">{% if user.profile.language_preference == 'en' %}Optimal{% else %}Optimal{% endif %}</div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-lg);">Node: PELITA-PRIMARY-01
         </div>
     </div>
@@ -53,17 +53,17 @@
         <div class="card" style="padding: 0; overflow: hidden;">
             <div
                 style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="font-size: 1.1rem; font-weight: 600;">Recent Platform Activity</h3>
-                <a href="{% url 'core:admin_user_list' %}" style="font-size: 0.85rem;">Directory Audit</a>
+                <h3 style="font-size: 1.1rem; font-weight: 600;">{% if user.profile.language_preference == 'en' %}Recent Platform Activity{% else %}Aktivitas Platform Terbaru{% endif %}</h3>
+                <a href="{% url 'core:admin_user_list' %}" style="font-size: 0.85rem;">{% if user.profile.language_preference == 'en' %}Directory Audit{% else %}Audit Direktori{% endif %}</a>
             </div>
             <div style="max-height: 500px; overflow-y: auto;">
                 <table style="width: 100%; border-collapse: collapse;">
                     <thead
                         style="background: var(--bg-secondary); font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">
                         <tr>
-                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Username</th>
-                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Tier</th>
-                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">Join Date</th>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">{% if user.profile.language_preference == 'en' %}Username{% else %}Nama Pengguna{% endif %}</th>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">{% if user.profile.language_preference == 'en' %}Tier{% else %}Tingkat{% endif %}</th>
+                            <th style="padding: var(--space-md) var(--space-lg); text-align: left;">{% if user.profile.language_preference == 'en' %}Join Date{% else %}Tanggal Bergabung{% endif %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -100,20 +100,20 @@
     <!-- Right Column: Shortcuts -->
     <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
         <div class="card">
-            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: var(--space-lg);">Administrative Quick-Load
+            <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Administrative Quick-Load{% else %}Akses Cepat Admin{% endif %}
             </h3>
             <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
                 <a href="{% url 'core:admin_user_create' %}" class="btn btn-primary"
                     style="justify-content: flex-start; width: 100%;">
-                    <span>👤 Register New Faculty</span>
+                    <span>{% if user.profile.language_preference == 'en' %}👤 Register New Faculty{% else %}👤 Daftarkan Staf Baru{% endif %}</span>
                 </a>
                 <a href="{% url 'core:source_add' %}" class="btn btn-secondary"
                     style="justify-content: flex-start; width: 100%;">
-                    <span>📁 Index Global Content</span>
+                    <span>{% if user.profile.language_preference == 'en' %}📁 Index Global Content{% else %}📁 Indeks Konten Global{% endif %}</span>
                 </a>
                 <a href="/admin/auth/group/" class="btn btn-secondary"
                     style="justify-content: flex-start; width: 100%;">
-                    <span>🔒 Permission Groups</span>
+                    <span>{% if user.profile.language_preference == 'en' %}🔒 Permission Groups{% else %}🔒 Grup Hak Akses{% endif %}</span>
                 </a>
             </div>
         </div>
@@ -121,7 +121,7 @@
         <div class="card" style="background: var(--accent-glow); border-color: var(--accent-primary);">
             <h3
                 style="font-size: 1.1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--accent-primary);">
-                Management Focus</h3>
+                {% if user.profile.language_preference == 'en' %}Management Focus{% else %}Fokus Manajemen{% endif %}</h3>
             <p style="font-size: 0.9rem; color: var(--text-secondary);">Currently viewing platform-wide metrics.
                 Technical logs and advanced overrides are available in the Django Backend.</p>
         </div>

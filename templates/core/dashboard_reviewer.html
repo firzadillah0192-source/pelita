@@ -10,7 +10,7 @@
 
 {% block content %}
 <div style="margin-bottom: var(--space-xl);">
-    <p style="color: var(--text-secondary);">Managing progress for your assigned students.</p>
+    <p style="color: var(--text-secondary);">{% if user.profile.language_preference == 'en' %}Managing progress for your assigned students.{% else %}Mengelola kemajuan siswa yang ditugaskan kepada Anda.{% endif %}</p>
 </div>
 
 <!-- Stats Overview -->
@@ -18,26 +18,26 @@
     <div class="card" style="border-left: 4px solid var(--accent-primary);">
         <div
             style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
-            Assigned Students
+            {% if user.profile.language_preference == 'en' %}Assigned Students{% else %}Siswa Ditugaskan{% endif %}
         </div>
         <div style="font-size: 2.5rem; font-weight: 700; color: var(--accent-primary); line-height: 1;">
             {{ total_students }}
         </div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);">
-            Learning and performing
+            {% if user.profile.language_preference == 'en' %}Learning and performing{% else %}Belajar dan berlatih{% endif %}
         </div>
     </div>
 
     <div class="card" style="border-left: 4px solid var(--warning);">
         <div
             style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: var(--space-xs);">
-            Pending Grades
+            {% if user.profile.language_preference == 'en' %}Pending Grades{% else %}Menunggu Penilaian{% endif %}
         </div>
         <div style="font-size: 2.5rem; font-weight: 700; color: var(--warning); line-height: 1;">
             {{ pending_grades }}
         </div>
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: var(--space-md);">
-            Exams awaiting review
+            {% if user.profile.language_preference == 'en' %}Exams awaiting review{% else %}Ujian yang menunggu tinjauan{% endif %}
         </div>
     </div>
 </div>
@@ -48,7 +48,7 @@
         <div class="card" id="my-students" style="padding: 0; overflow: hidden;">
             <div
                 style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="font-size: 1.1rem; font-weight: 600;">My Students</h3>
+                <h3 style="font-size: 1.1rem; font-weight: 600;">{% if user.profile.language_preference == 'en' %}My Students{% else %}Siswa-ku{% endif %}</h3>
             </div>
             <div class="activity-list">
                 {% for student in my_students %}
@@ -69,7 +69,7 @@
                 </div>
                 {% empty %}
                 <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
-                    No students currently assigned to you.
+                    {% if user.profile.language_preference == 'en' %}No students currently assigned to you.{% else %}Belum ada siswa yang ditugaskan kepada Anda.{% endif %}
                 </div>
                 {% endfor %}
             </div>
@@ -77,7 +77,7 @@
 
         <div class="card" style="padding: 0; overflow: hidden;">
             <div style="padding: var(--space-lg); border-bottom: 1px solid var(--bg-tertiary);">
-                <h3 style="font-size: 1.1rem; font-weight: 600;">Exams to Grade</h3>
+                <h3 style="font-size: 1.1rem; font-weight: 600;">{% if user.profile.language_preference == 'en' %}Exams to Grade{% else %}Ujian untuk Dinilai{% endif %}</h3>
             </div>
             <div class="activity-list">
                 {% for exam in exams_to_grade %}
@@ -94,7 +94,7 @@
                 </div>
                 {% empty %}
                 <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
-                    Great job! All exams have been graded.
+                    {% if user.profile.language_preference == 'en' %}Great job! All exams have been graded.{% else %}Kerja bagus! Semua ujian telah dinilai.{% endif %}
                 </div>
                 {% endfor %}
             </div>
@@ -104,7 +104,7 @@
     <!-- Sidebar Info -->
     <div>
         <div class="card" style="background: var(--bg-secondary); border-style: dashed;">
-            <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md);">Actionable Insights</h3>
+            <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-md);">{% if user.profile.language_preference == 'en' %}Actionable Insights{% else %}Wawasan Analitik{% endif %}</h3>
             <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
                 Student performance analytics and effectiveness metrics are currently being calculated in the
                 background. Check back soon for detailed reports.

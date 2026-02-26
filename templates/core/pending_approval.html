@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Approval - PELITA{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    .sidebar, .top-bar { display: none !important; }
+    .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; height: 100vh !important; }
+
+    :root {
+        --login-bg: radial-gradient(circle at top left, #4f46e5, transparent 40%),
+            radial-gradient(circle at bottom right, #db2777, transparent 40%),
+            #0f172a;
+        --login-card-bg: rgba(30, 41, 59, 0.7);
+        --login-text: #ffffff;
+        --login-subtitle: #94a3b8;
+    }
+
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100vw;
+        height: 100vh;
+        background: var(--login-bg);
+        background-attachment: fixed;
+        background-size: cover;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 500px;
+        padding: 48px;
+        background: var(--login-card-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 24px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        text-align: center;
+    }
+
+    .login-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: linear-gradient(90deg, #f59e0b, #ec4899);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-card">
+        <div style="font-size: 4rem; margin-bottom: 24px;">⏳</div>
+        <h2 style="font-size: 2rem; font-weight: 800; margin-bottom: 16px; color: var(--login-text);">Verify Your Email</h2>
+        <p style="color: var(--login-subtitle); line-height: 1.6; margin-bottom: 32px; font-size: 1.1rem;">
+            Hello, <strong>{{ user.username }}</strong>!<br>
+            Your account has been created, but you need to verify your email address. 
+            Please click the activation link we sent to your inbox.
+        </p>
+
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 16px; margin-bottom: 32px; border: 1px solid rgba(255,255,255,0.1);">
+            <p style="font-size: 0.9rem; color: var(--login-subtitle); margin-bottom: 0;">
+                Check your spam folder if you can't find the email.
+            </p>
+        </div>
+
+        <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary" style="width: 100%; padding: 14px; border-radius: 12px; font-weight: 600;">
+                Return to Login
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

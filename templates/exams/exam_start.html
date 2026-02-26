@@ -21,7 +21,7 @@
             </form>
 
             <div class="mt-3">
-                <a href="{% url 'exams:list' %}" class="btn btn-link text-muted">Cancel</a>
+                <a href="{% url 'exams:list' %}" class="btn btn-link text-muted">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
             </div>
         </div>
     </div>

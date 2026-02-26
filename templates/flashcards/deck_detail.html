@@ -43,7 +43,7 @@
             </div>
             {% else %}
             <div class="empty-state" style="padding: var(--space-xl);">
-                <p>No cards in this deck.</p>
+                <p>{% if user.profile.language_preference == 'en' %}No cards in this deck.{% else %}Belum ada kartu di dek ini.{% endif %}</p>
             </div>
             {% endif %}
         </div>

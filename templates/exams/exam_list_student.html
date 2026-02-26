@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>My Assigned Exams</h1>
+    <h1>{% if user.profile.language_preference == 'en' %}My Assigned Exams{% else %}Uji Tetapan-ku{% endif %}</h1>
 </div>
 
 <div class="card">
@@ -14,27 +14,27 @@
             <div class="d-flex w-100 justify-content-between align-items-center">
                 <div>
                     <h5 class="mb-1">{{ exam.source_quiz.title }}</h5>
-                    <p class="mb-1">Assigned by: <strong>{{ exam.creator.username }}</strong></p>
-                    <small class="text-muted">Assigned: {{ exam.assigned_at|date:"M d, Y" }}</small>
+                    <p class="mb-1">{% if user.profile.language_preference == 'en' %}Assigned by:{% else %}Ditugaskan oleh:{% endif %} <strong>{{ exam.creator.username }}</strong></p>
+                    <small class="text-muted">{% if user.profile.language_preference == 'en' %}Assigned:{% else %}Ditugaskan:{% endif %} {{ exam.assigned_at|date:"M d, Y" }}</small>
                 </div>
                 <div class="text-end">
                     {% if exam.status == 'completed' %}
-                    <span class="badge bg-success mb-2">Score: {{ exam.score|floatformat:1 }}%</span><br>
-                    <a href="{% url 'exams:detail' exam.id %}" class="btn btn-sm btn-outline-secondary">View Result</a>
+                    <span class="badge bg-success mb-2">{% if user.profile.language_preference == 'en' %}Score:{% else %}Skor:{% endif %} {{ exam.score|floatformat:1 }}%</span><br>
+                    <a href="{% url 'exams:detail' exam.id %}" class="btn btn-sm btn-outline-secondary">{% if user.profile.language_preference == 'en' %}View Result{% else %}Lihat Hasil{% endif %}</a>
                     {% elif exam.status == 'in_progress' %}
-                    <span class="badge bg-warning text-dark mb-2">In Progress</span><br>
-                    <a href="{% url 'exams:take' exam.id %}" class="btn btn-sm btn-primary">Continue Exam</a>
+                    <span class="badge bg-warning text-dark mb-2">{% if user.profile.language_preference == 'en' %}In Progress{% else %}Sedang Berjalan{% endif %}</span><br>
+                    <a href="{% url 'exams:take' exam.id %}" class="btn btn-sm btn-primary">{% if user.profile.language_preference == 'en' %}Continue Exam{% else %}Lanjutkan Ujian{% endif %}</a>
                     {% else %}
-                    <span class="badge bg-secondary mb-2">Pending</span><br>
-                    <a href="{% url 'exams:start' exam.id %}" class="btn btn-sm btn-primary">Start Exam</a>
+                    <span class="badge bg-secondary mb-2">{% if user.profile.language_preference == 'en' %}Pending{% else %}Menunggu{% endif %}</span><br>
+                    <a href="{% url 'exams:start' exam.id %}" class="btn btn-sm btn-primary">{% if user.profile.language_preference == 'en' %}Start Exam{% else %}Mulai Ujian{% endif %}</a>
                     {% endif %}
                 </div>
             </div>
         </div>
         {% empty %}
         <div class="list-group-item text-center py-5 text-muted">
-            <p class="mb-3">You have no pending exams.</p>
-            <a href="{% url 'quiz:list' %}" class="btn btn-outline-secondary">Practice/Self-Study</a>
+            <p class="mb-3">{% if user.profile.language_preference == 'en' %}You have no pending exams.{% else %}Anda tidak memiliki ujian tertunda.{% endif %}</p>
+            <a href="{% url 'quiz:list' %}" class="btn btn-outline-secondary">{% if user.profile.language_preference == 'en' %}Practice/Self-Study{% else %}Latihan Belajar Mandiri{% endif %}</a>
         </div>
         {% endfor %}
     </div>

@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container" style="max-width: 600px;">
-    <h1 class="mb-4">Assign New Exam</h1>
+    <h1 class="mb-4">{% if user.profile.language_preference == 'en' %}Assign New Exam{% else %}Tugaskan Ujian Baru{% endif %}</h1>
 
     <div class="card">
         <div class="card-body">
@@ -24,7 +24,7 @@
                 <div class="mb-3">
                     <label for="student" class="form-label">Assign To Student</label>
                     <select class="form-select" id="student" name="student" required>
-                        <option value="">-- Choose Student --</option>
+                        <option value="">{% if user.profile.language_preference == 'en' %}-- Choose Student --{% else %}-- Pilih Siswa --{% endif %}</option>
                         {% for profile in students %}
                         <option value="{{ profile.user.id }}">{{ profile.user.username }} ({{ profile.user.email }})
                         </option>
@@ -33,8 +33,8 @@
                 </div>
 
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{% url 'exams:list' %}" class="btn btn-outline-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-primary">Assign Exam</button>
+                    <a href="{% url 'exams:list' %}" class="btn btn-outline-secondary">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
+                    <button type="submit" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Assign Exam{% else %}Tugaskan Ujian{% endif %}</button>
                 </div>
             </form>
         </div>

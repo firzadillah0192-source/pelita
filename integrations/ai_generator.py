@@ -20,7 +20,7 @@ class AIGenerator:
         )
         self.model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
     
-    def generate_flashcards(self, content: str, num_cards: int = 10) -> list:
+    def generate_flashcards(self, content: str, num_cards: int = 10, language: str = 'Indonesian') -> list:
         """
         Generate flashcards from content
         """
@@ -31,13 +31,14 @@ class AIGenerator:
 
 Based on the following learning material, create exactly {num_cards} flashcards.
 
-RULES:
+Rules:
 1. Each flashcard should test ONE specific concept
 2. Front: Clear, concise question or term
 3. Back: Direct answer with key details
 4. Cover the most important concepts
 5. Use simple, clear language
 6. Vary question types (definition, concept, application)
+7. The output items MUST be in the following language: {language.upper()}
 
 LEARNING MATERIAL:
 {content[:8000]}
@@ -82,7 +83,8 @@ Generate exactly {num_cards} flashcards as a JSON array:"""
         content: str,
         num_questions: int = 10,
         difficulty: str = 'medium',
-        question_types: list = None
+        question_types: list = None,
+        language: str = 'Indonesian'
     ) -> list:
         """
         Generate quiz questions from content
@@ -92,6 +94,7 @@ Generate exactly {num_cards} flashcards as a JSON array:"""
             num_questions: Number of questions to generate
             difficulty: 'easy', 'medium', or 'hard'
             question_types: List of types ['multiple_choice', 'true_false', 'fill_blank']
+            language: Language of the output questions
         
         Returns:
             List of question dicts
@@ -122,7 +125,11 @@ RULES:
 3. For true_false: Statement with clear true/false answer
 4. For fill_blank: Sentence with ONE blank, answer is a single word/phrase
 5. Include brief explanation for each answer
-6. Vary the topics covered
+6. Include brief analysis ("analysis") on why this answer is correct or why the concept it tests is important.
+7. Include a "reference_url" if the material implies a specific learning link or documentation. Otherwise, leave it empty or provide a very general reputable search URL for the topic.
+8. If the material contains markdown images (e.g. `![Image](https://...)`) relevant to a question, include the URL in the "image_url" field. Otherwise, leave it empty.
+9. Vary the topics covered
+10. The output items (question, options, explanation, analysis, reference_url, image_url) MUST be in the following language: {language.upper()}
 
 LEARNING MATERIAL:
 {content[:8000]}
@@ -138,7 +145,10 @@ Respond ONLY with a valid JSON array in this exact format:
       {{"text": "Option C", "is_correct": false}},
       {{"text": "Option D", "is_correct": false}}
     ],
-    "explanation": "Brief explanation of the correct answer"
+    "explanation": "Brief explanation of the correct answer",
+    "analysis": "Short analysis of why this answer is correct or important",
+    "reference_url": "https://example.com/docs/x",
+    "image_url": "https://example.com/image.png"
   }},
   {{
     "type": "true_false",
@@ -147,7 +157,10 @@ Respond ONLY with a valid JSON array in this exact format:
       {{"text": "True", "is_correct": true}},
       {{"text": "False", "is_correct": false}}
     ],
-    "explanation": "Why this is true/false"
+    "explanation": "Why this is true/false",
+    "analysis": "Short analysis of why this answer is correct or important",
+    "reference_url": "",
+    "image_url": ""
   }},
   {{
     "type": "fill_blank",
@@ -155,7 +168,10 @@ Respond ONLY with a valid JSON array in this exact format:
     "options": [
       {{"text": "Jakarta", "is_correct": true}}
     ],
-    "explanation": "Brief explanation"
+    "explanation": "Brief explanation",
+    "analysis": "Short analysis of why this answer is correct or important",
+    "reference_url": "",
+    "image_url": ""
   }}
 ]
 

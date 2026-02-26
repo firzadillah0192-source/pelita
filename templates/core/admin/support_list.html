@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{% if user.profile.language_preference == 'en' %}Support Tickets{% else %}Tiket Bantuan{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 class="card-title">{% if user.profile.language_preference == 'en' %}Support Ticket Directory{% else %}Direktori Tiket Bantuan{% endif %}</h2>
+            <p class="card-subtitle">{% if user.profile.language_preference == 'en' %}Manage all user complaints and queries.{% else %}Kelola semua keluhan dan pertanyaan pengguna.{% endif %}</p>
+        </div>
+        <a href="{% url 'core:admin_user_list' %}" class="btn btn-outline-secondary">
+            {% if user.profile.language_preference == 'en' %}User Directory{% else %}Direktori Pengguna{% endif %}
+        </a>
+    </div>
+
+    <div class="list-group list-group-flush" style="margin-top: var(--space-lg);">
+        {% for ticket in tickets %}
+        <div class="list-group-item" style="padding: var(--space-md); border-bottom: 1px solid var(--bg-tertiary); display: flex; justify-content: space-between; align-items: center;">
+            <div style="flex: 1;">
+                <h5 style="margin: 0; font-size: 1.05rem; font-weight: 600;">
+                    <a href="{% url 'core:admin_support_detail' ticket.id %}" style="text-decoration: none; color: var(--text-primary);">
+                        Ticket #{{ ticket.id }} - {{ ticket.user.username }}
+                    </a>
+                </h5>
+                <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--text-muted);">
+                    {{ ticket.issue|truncatechars:80 }}
+                </p>
+                <div style="margin-top: 6px; font-size: 0.75rem; color: var(--text-muted);">
+                    {{ ticket.created_at|date:"M d, Y H:i" }} &bull; {{ ticket.email }}
+                </div>
+            </div>
+            <div style="text-align: right;">
+                {% if ticket.status == 'open' %}
+                <span class="badge" style="background: var(--error); color: white; margin-bottom: 8px;">Open</span>
+                {% elif ticket.status == 'replied' %}
+                <span class="badge" style="background: var(--warning); color: #333; margin-bottom: 8px;">Replied</span>
+                {% else %}
+                <span class="badge" style="background: var(--success); color: white; margin-bottom: 8px;">Closed</span>
+                {% endif %}
+                <br>
+                <a href="{% url 'core:admin_support_detail' ticket.id %}" class="btn btn-sm btn-primary">
+                    {% if user.profile.language_preference == 'en' %}View Chat{% else %}Lihat Obrolan{% endif %}
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div style="padding: var(--space-2xl); text-align: center; color: var(--text-muted);">
+            <p>{% if user.profile.language_preference == 'en' %}No support tickets found.{% else %}Tidak ada tiket bantuan yang ditemukan.{% endif %}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

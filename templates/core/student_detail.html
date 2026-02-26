@@ -7,11 +7,10 @@
     <div class="card-header">
         <div>
             <h2 class="card-title">{{ student.username }}</h2>
-            <p class="card-subtitle">{{ profile.tier|default:"L1" }} Student • Joined {{ student.date_joined|date:"M Y"
-                }}</p>
+            <p class="card-subtitle">{{ profile.tier|default:"L1" }} Student • Joined {{ student.date_joined|date:"M Y" }}</p>
         </div>
         <div>
-            <a href="{% url 'exams:create' %}?student_id={{ student.id }}" class="btn btn-primary">Assign New Exam</a>
+            <a href="{% url 'exams:create' %}?student_id={{ student.id }}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Assign New Exam{% else %}Tugaskan Ujian Baru{% endif %}</a>
         </div>
     </div>
 
@@ -69,7 +68,7 @@
 
     <!-- Column 2: Sources & Practice -->
     <div class="card">
-        <h3 class="card-title" style="margin-bottom: var(--space-md);">Learning Sources</h3>
+        <h3 class="card-title" style="margin-bottom: var(--space-md);">{% if user.profile.language_preference == 'en' %}Learning Sources{% else %}Sumber Belajar{% endif %}</h3>
         {% if sources %}
         <div style="display: flex; flex-direction: column; gap: 10px;">
             {% for source in sources %}

@@ -1,6 +1,12 @@
 ﻿{% extends 'base.html' %}
 
-{% block page_title %}Quizzes{% endblock %}
+{% block page_title %}{% if user.profile.language_preference == 'en' %}Quizzes{% else %}Daftar Kuis{% endif %}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'quiz:generate' %}" class="btn btn-primary">
+    <span>+ {% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis Baru{% endif %}</span>
+</a>
+{% endblock %}
 
 {% block content %}
 {% if quizzes %}
@@ -25,7 +31,7 @@
                         {{ quiz.difficulty|title }}
                     </span>
                     <span style="color: var(--text-muted); margin-left: 8px;">
-                        {{ quiz.total_questions }} Questions
+                        {{ quiz.total_questions }} {% if user.profile.language_preference == 'en' %}Questions{% else %}Pertanyaan{% endif %}
                     </span>
                 </div>
             </div>
@@ -38,16 +44,15 @@
         {% if is_staff_view %}
         <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">User:</span>
-            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ quiz.user.username
-                }}</span>
+            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ quiz.user.username }}</span>
         </div>
         {% endif %}
 
         <div style="display: flex; gap: var(--space-sm);">
-            <a href="{% url 'quiz:start' quiz.pk %}" class="btn btn-primary" style="flex: 1;">Start</a>
-            <a href="{% url 'quiz:edit' quiz.pk %}" class="btn btn-secondary">Edit</a>
+            <a href="{% url 'quiz:start' quiz.pk %}" class="btn btn-primary" style="flex: 1;">{% if user.profile.language_preference == 'en' %}Start{% else %}Mulai{% endif %}</a>
+            <a href="{% url 'quiz:edit' quiz.pk %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Edit{% else %}Ubah{% endif %}</a>
             <a href="{% url 'quiz:delete' quiz.pk %}" class="btn btn-ghost" style="color: var(--error);"
-                onclick="return confirm('Delete this quiz?');">Delete</a>
+                onclick="return confirm('Delete this quiz?');">{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</a>
         </div>
     </div>
     {% endfor %}
@@ -113,10 +118,10 @@
 {% else %}
 <div class="empty-state">
     <div class="empty-state-icon">📝</div>
-    <h3 class="empty-state-title">No Quizzes Yet</h3>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Quizzes Yet{% else %}Belum Ada Kuis{% endif %}</h3>
     <p style="margin-bottom: var(--space-lg);">Generate a quiz from your learning sources to test your knowledge.</p>
     <div style="display: flex; gap: var(--space-md); justify-content: center;">
-        <a href="{% url 'core:source_list' %}" class="btn btn-primary">Generate from Source</a>
+        <a href="{% url 'quiz:generate' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Generate from Source{% else %}Buat dari Sumber{% endif %}</a>
     </div>
 </div>
 {% endif %}
@@ -124,7 +129,7 @@
 <!-- Recent Results -->
 {% if recent_attempts %}
 <div style="margin-top: var(--space-2xl);">
-    <h3 style="margin-bottom: var(--space-lg);">Recent Results</h3>
+    <h3 style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Recent Results{% else %}Hasil Terbaru{% endif %}</h3>
     <div class="card">
         <ul style="list-style: none; display: flex; flex-direction: column; gap: var(--space-md);">
             {% for attempt in recent_attempts %}
@@ -141,7 +146,7 @@
                         class="score-display {% if attempt.score >= 80 %}score-high{% elif attempt.score >= 50 %}score-medium{% else %}score-low{% endif %}">
                         {{ attempt.score }}%
                     </div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted);">Score</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Score{% else %}Skor{% endif %}</div>
                     <a href="{% url 'quiz:attempt_delete' attempt.pk %}"
                         onclick="return confirm('Delete this history item?')"
                         style="font-size: 0.8rem; color: var(--error); text-decoration: none; margin-top: 4px;">

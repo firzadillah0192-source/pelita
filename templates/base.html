@@ -1,15 +1,24 @@
 ﻿<!DOCTYPE html>
 <html lang="id" data-theme="dark">
-
+{% load static %}
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="PELITA - Personal E-Learning Intelligent Teaching Assistant">
+    
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:title" content="PELITA - AI Learning Assistant">
+    <meta property="og:description" content="Tingkatkan cara belajarmu dengan bantuan AI yang cerdas.">
+    <meta property="og:image" content="{% static 'img/og-image.png' %}">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
     <!-- Marked.js for Markdown Rendering -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <title>{% block title %}PELITA - AI Learning Assistant{% endblock %}</title>
-    {% load static %}
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,57 +63,72 @@
             <a href="{% url 'core:dashboard' %}"
                 class="nav-item {% if request.path == '/dashboard/' %}active{% endif %}">
                 <span class="nav-icon">📊</span>
-                <span class="nav-label">Dashboard Home</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}Dashboard Home{% else %}Beranda Dasbor{% endif %}</span>
             </a>
 
             {% if active_role == 'admin' %}
             <!-- ADMIN MODE NAVIGATION -->
-            <div class="nav-section-title">System Management</div>
+            <div class="nav-section-title">{% if user.profile.language_preference == 'en' %}System Management{% else %}Manajemen Sistem{% endif %}</div>
             <a href="{% url 'core:admin_user_list' %}"
                 class="nav-item {% if 'manage/users' in request.path %}active{% endif %}">
                 <span class="nav-icon">👥</span>
-                <span class="nav-label">User Management</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}User Management{% else %}Manajemen Pengguna{% endif %}</span>
             </a>
             <a href="{% url 'core:source_list' %}" class="nav-item {% if 'sources' in request.path %}active{% endif %}">
                 <span class="nav-icon">📚</span>
-                <span class="nav-label">Global Sources</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}Global Sources{% else %}Sumber Global{% endif %}</span>
             </a>
-            <a href="/admin/" class="nav-item" target="_blank">
+            <a href="{% url 'core:admin_support_list' %}" class="nav-item {% if 'manage/support' in request.path %}active{% endif %}">
+                <span class="nav-icon">💬</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}Support Tickets{% else %}Tiket Bantuan{% endif %}</span>
+            </a>
+            <a href="{% url 'core:admin_chatbot_builder' %}" class="nav-item {% if 'manage/chatbot' in request.path %}active{% endif %}">
+                <span class="nav-icon">🤖</span>
+                <span class="nav-label">Chatbot Flow</span>
+            </a>
+            <a href="/admin/" class="nav-item" target="_blank" style="opacity: 0.7;">
                 <span class="nav-icon">⚙️</span>
                 <span class="nav-label">Django Backend</span>
             </a>
             {% elif active_role == 'reviewer' %}
             <!-- REVIEWER MODE NAVIGATION -->
-            <div class="nav-section-title">Reviewer Tools</div>
+            <div class="nav-section-title">{% if user.profile.language_preference == 'en' %}Reviewer Tools{% else %}Alat Penilai{% endif %}</div>
             <a href="{% url 'core:student_list' %}"
                 class="nav-item {% if 'students' in request.path %}active{% endif %}">
                 <span class="nav-icon">👩‍🎓</span>
-                <span class="nav-label">My Students</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}My Students{% else %}Siswa-ku{% endif %}</span>
             </a>
             <a href="{% url 'exams:list' %}" class="nav-item {% if 'exams' in request.path %}active{% endif %}">
                 <span class="nav-icon">📝</span>
-                <span class="nav-label">Grading Center</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}Grading Center{% else %}Pusat Penilaian{% endif %}</span>
             </a>
             {% else %}
             <!-- STUDENT MODE NAVIGATION -->
-            <div class="nav-section-title">Learning Center</div>
+            <div class="nav-section-title">{% if user.profile.language_preference == 'en' %}Learning Center{% else %}Pusat Pembelajaran{% endif %}</div>
             <a href="{% url 'core:source_list' %}" class="nav-item {% if 'sources' in request.path %}active{% endif %}">
                 <span class="nav-icon">📚</span>
-                <span class="nav-label">My Sources</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}My Sources{% else %}Sumber Belajarku{% endif %}</span>
             </a>
             <a href="{% url 'flashcards:list' %}"
                 class="nav-item {% if 'flashcards' in request.path %}active{% endif %}">
                 <span class="nav-icon">🎴</span>
-                <span class="nav-label">My Flashcards</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}My Flashcards{% else %}Flashcard-ku{% endif %}</span>
             </a>
             <a href="{% url 'quiz:list' %}" class="nav-item {% if 'quiz' in request.path %}active{% endif %}">
                 <span class="nav-icon">📝</span>
-                <span class="nav-label">My Quizzes</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}My Quizzes{% else %}Kuis-ku{% endif %}</span>
             </a>
             <a href="{% url 'exams:list' %}" class="nav-item {% if 'exams' in request.path %}active{% endif %}">
                 <span class="nav-icon">🎓</span>
-                <span class="nav-label">My Exams</span>
+                <span class="nav-label">{% if user.profile.language_preference == 'en' %}My Exams{% else %}Ujian-ku{% endif %}</span>
             </a>
+            {% endif %}
+
+            {% else %}
+            <div
+                style="padding: var(--space-xl); text-align: center; color: var(--text-muted); font-size: 0.85rem; opacity: 0.6;">
+                <p>{% if user.profile.language_preference == 'en' %}Please select a perspective to access tools.{% else %}Silakan pilih perspektif untuk mengakses alat.{% endif %}</p>
+            </div>
             {% endif %}
 
             <div class="nav-links" style="margin-top: auto; padding-top: var(--space-xl);">
@@ -112,16 +136,10 @@
                 <a href="{% url 'core:select_role' %}" class="nav-item"
                     style="border-top: 1px solid var(--bg-tertiary); border-radius: 0; padding-top: var(--space-lg);">
                     <span class="nav-icon">🎭</span>
-                    <span class="nav-label">Change View Mode</span>
+                    <span class="nav-label">{% if user.profile.language_preference == 'en' %}Change View Mode{% else %}Ubah Mode Tampilan{% endif %}</span>
                 </a>
                 {% endif %}
             </div>
-            {% else %}
-            <div
-                style="padding: var(--space-xl); text-align: center; color: var(--text-muted); font-size: 0.85rem; opacity: 0.6;">
-                <p>Please select a perspective to access tools.</p>
-            </div>
-            {% endif %}
         </nav>
 
         <div class="sidebar-footer">
@@ -140,6 +158,10 @@
 
             <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
                 {% if user.is_authenticated %}
+                <a href="{% url 'core:profile_settings' %}" class="btn btn-ghost" style="width: 100%; justify-content: center; gap: 8px; font-size: 0.85rem; border: 1px solid var(--bg-tertiary);">
+                    <span>⚙️</span> {% if user.profile.language_preference == 'en' %}Profile & Settings{% else %}Profil & Pengaturan{% endif %}
+                </a>
+                
                 <form action="{% url 'logout' %}" method="post" style="width: 100%;">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-secondary"
@@ -151,8 +173,7 @@
 
                 <button class="theme-toggle" onclick="toggleTheme()"
                     style="width: 100%; justify-content: center; background: var(--bg-tertiary); border: none; border-radius: var(--radius-md); padding: var(--space-xs); cursor: pointer; display: flex; align-items: center; color: var(--text-primary);">
-                    <span class="theme-icon">🌙</span> <span style="font-size: 0.8rem; margin-left: 8px;">Switch
-                        Theme</span>
+                    <span class="theme-icon">🌙</span> <span style="font-size: 0.8rem; margin-left: 8px;">{% if user.profile.language_preference == 'en' %}Switch Theme{% else %}Ubah Tema{% endif %}</span>
                 </button>
             </div>
         </div>
@@ -183,6 +204,400 @@
 
     <script src="{% static 'js/app.js' %}"></script>
     {% block extra_js %}{% endblock %}
+
+    <!-- Help/Support Floating Chat Button -->
+    {% if user.is_authenticated %}
+    <div id="helpChatBtn" style="position: fixed; bottom: 30px; right: 30px; background: var(--accent-primary); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); z-index: 1000; transition: transform 0.2s;">
+        <span style="color: white; font-size: 1.8rem;">💬</span>
+    </div>
+
+    <div id="helpChatBox" style="display: none; position: fixed; bottom: 100px; right: 30px; width: 340px; background: var(--bg-primary); border-radius: var(--radius-lg); box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 1px solid var(--bg-tertiary); z-index: 1000; overflow: hidden; flex-direction: column;">
+        <div style="background: var(--accent-primary); color: white; padding: 15px; font-weight: 600; font-size: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 1.2rem;">👨‍💻</span>
+                <span>{% if user.profile.language_preference == 'en' %}Help Support{% else %}Pusat Bantuan{% endif %}</span>
+            </div>
+            <span id="closeHelpChat" style="cursor: pointer; font-size: 1.5rem; line-height: 1;">&times;</span>
+        </div>
+        <div id="helpChatContent" style="padding: 20px; flex: 1; min-height: 250px; background: var(--bg-secondary); overflow-y: auto;">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+
+    <script>
+        let chatPollInterval = null;
+
+        function clearChatPoll() {
+            if (chatPollInterval) {
+                clearInterval(chatPollInterval);
+                chatPollInterval = null;
+            }
+        }
+
+        document.getElementById('helpChatBtn').addEventListener('click', function() {
+            var box = document.getElementById('helpChatBox');
+            if(box.style.display === 'none' || !box.style.display) {
+                box.style.display = 'flex';
+                loadChatStep(null); // load start element
+            } else {
+                box.style.display = 'none';
+            }
+        });
+
+        document.getElementById('closeHelpChat').addEventListener('click', function() {
+            document.getElementById('helpChatBox').style.display = 'none';
+            clearChatPoll();
+        });
+
+        function loadChatStep(stepId) {
+            clearChatPoll();
+            const content = document.getElementById('helpChatContent');
+            content.innerHTML = '<div style="text-align:center; padding: 20px;"><div class="spinner" style="width:20px; height:20px; border-width:2px;"></div></div>';
+            
+            let url = "{% url 'core:api_support_flow_start' %}";
+            if (stepId) {
+                url = "/api/support/flow/" + stepId + "/"; // using path construct due to django url tag resolving without param
+            }
+
+            fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                let html = '<div style="margin-bottom: 20px; background: var(--bg-primary); padding: 12px; border-radius: 12px; border: 1px solid var(--bg-tertiary);">' + data.bot_message + '</div>';
+
+                if(data.is_form) {
+                    let formFields = data.form_fields || [];
+                    // Fallback defaults if admin hasn't configured fields
+                    if(formFields.length === 0) {
+                        formFields = [
+                            { name: 'phone', label: 'Phone', type: 'tel', required: false, placeholder: 'No. Telepon (Opsional)' },
+                            { name: 'issue', label: 'Issue', type: 'textarea', required: true, placeholder: 'Tulis kendala Anda di sini...' }
+                        ];
+                    }
+                    
+                    html += `<form id="chatSupportForm" onsubmit="submitChatTicket(event)">`;
+                    formFields.forEach(f => {
+                        let reqAttr = f.required ? 'required' : '';
+                        let fieldStyle = 'margin-bottom: 10px; width: 100%; box-sizing: border-box; padding: 8px; font-size: 0.85rem;';
+                        
+                        if(f.type === 'textarea') {
+                            html += `<textarea name="${f.name}" data-label="${f.label}" ${reqAttr} class="form-input" rows="3" placeholder="${f.placeholder || f.label}" style="${fieldStyle} resize: none;"></textarea>`;
+                        } else if(f.type === 'select') {
+                            let selectOpts = `<option value="">-- ${f.label} --</option>`;
+                            if(f.options) {
+                                let optsList = f.options.split(',').map(s => s.trim()).filter(s => s);
+                                optsList.forEach(o => {
+                                    selectOpts += `<option value="${o}">${o}</option>`;
+                                });
+                            }
+                            html += `<select name="${f.name}" data-label="${f.label}" ${reqAttr} class="form-input" style="${fieldStyle}">
+                                ${selectOpts}
+                            </select>`;
+                        } else if(f.type === 'tel') {
+                            html += `<input type="tel" name="${f.name}" data-label="${f.label}" ${reqAttr} class="form-input" placeholder="${f.placeholder || f.label}" pattern="[0-9]*" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="${fieldStyle}">`;
+                        } else if(f.type === 'email') {
+                            html += `<input type="email" name="${f.name}" data-label="${f.label}" ${reqAttr} class="form-input" placeholder="${f.placeholder || f.label}" style="${fieldStyle}">`;
+                        } else {
+                            html += `<input type="${f.type || 'text'}" name="${f.name}" data-label="${f.label}" ${reqAttr} class="form-input" placeholder="${f.placeholder || f.label}" style="${fieldStyle}">`;
+                        }
+                    });
+                    // Always include attachment
+                    html += `<input type="file" id="chatAttachment" class="form-input" accept="image/*" style="margin-bottom: 10px; width: 100%; box-sizing: border-box; padding: 4px; font-size: 0.8rem;">`;
+                    html += `<button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                            {% if user.profile.language_preference == 'en' %}Send Issue{% else %}Kirim Kendala{% endif %}
+                        </button>
+                    </form>`;
+                } else {
+                    html += '<div style="display:flex; flex-direction: column; gap: 8px;">';
+                    data.options.forEach(opt => {
+                        html += `<button class="btn btn-outline-secondary" style="font-size: 0.8rem; justify-content:flex-start; text-align: left;" onclick="loadChatStep(${opt.next_step_id})">${opt.label}</button>`;
+                    });
+                    if (data.has_tickets) {
+                        html += `<button class="btn btn-primary" style="font-size: 0.8rem; justify-content:flex-start; text-align: left; margin-top: 10px;" onclick="loadMyTickets()">
+                            {% if user.profile.language_preference == 'en' %}📋 View My Tickets{% else %}📋 Lihat Tiket Saya{% endif %}
+                        </button>`;
+                    }
+                    html += '</div>';
+                }
+                content.innerHTML = html;
+            })
+            .catch(err => {
+                content.innerHTML = '<div style="color:var(--error); font-size: 0.9rem;">Failed to load Support Chat.</div>';
+            });
+        }
+
+        function submitChatTicket(e) {
+            e.preventDefault();
+            const form = e.target;
+            const btn = form.querySelector('button');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = 'Sending...';
+            btn.disabled = true;
+
+            const formData = new FormData();
+            
+            // Collect all named fields dynamically
+            const allFields = form.querySelectorAll('input[name], textarea[name], select[name]');
+            let mainIssueText = '';
+            let phoneValue = '';
+            let extraDetails = [];
+            
+            allFields.forEach(el => {
+                let lowerName = el.name.toLowerCase();
+                // Determine if it's the primary phone field
+                if(lowerName === 'phone' || lowerName.includes('telepon')) {
+                    phoneValue = el.value;
+                } 
+                // Determine if it's the primary issue field
+                else if(lowerName === 'issue' || lowerName.includes('kendala')) {
+                    mainIssueText = el.value;
+                } 
+                // Treat as extra custom field
+                else {
+                    if(el.value.trim()) {
+                        let label = el.getAttribute('data-label') || el.placeholder || el.name;
+                        extraDetails.push('[' + label + ']: ' + el.value);
+                    }
+                }
+            });
+
+            formData.append('phone', phoneValue);
+            
+            let finalIssue = mainIssueText;
+            if (extraDetails.length > 0) {
+                finalIssue += "\n\n--- Detail Tambahan ---\n" + extraDetails.join("\n");
+            }
+            if (!finalIssue.trim()) {
+                finalIssue = 'Tidak ada deskripsi.';
+            }
+            formData.append('issue', finalIssue);
+            
+            const fileInput = document.getElementById('chatAttachment');
+            if (fileInput && fileInput.files.length > 0) {
+                formData.append('attachment', fileInput.files[0]);
+            }
+
+            fetch("{% url 'core:api_support_submit' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    // Show brief success then auto-open ticket chat
+                    document.getElementById('helpChatContent').innerHTML = '<div style="color: var(--success); padding: 20px; text-align: center; border: 1px solid var(--success); border-radius: 8px; background: rgba(16, 185, 129, 0.1);">✅ {% if user.profile.language_preference == "en" %}Ticket submitted! Connecting you to support...{% else %}Tiket terkirim! Menghubungkan ke dukungan...{% endif %}</div>';
+                    setTimeout(() => {
+                        loadTicketChat(data.ticket_id);
+                    }, 1500);
+                } else {
+                    alert('Error: ' + data.error);
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                alert('Connection Error.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+
+        function loadMyTickets() {
+            clearChatPoll();
+            const content = document.getElementById('helpChatContent');
+            content.innerHTML = '<div style="text-align:center; padding: 20px;"><div class="spinner" style="width:20px; height:20px; border-width:2px;"></div></div>';
+            
+            fetch("{% url 'core:api_support_my_tickets' %}")
+            .then(res => res.json())
+            .then(data => {
+                let html = '<div style="margin-bottom: 15px; display: flex; align-items: center; gap: 10px;"><button onclick="loadChatStep(null)" class="btn btn-sm btn-ghost">&larr;</button> <strong>{% if user.profile.language_preference == "en" %}My Tickets{% else %}Tiket Saya{% endif %}</strong></div>';
+                
+                if(data.tickets.length === 0) {
+                    html += '<div style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">{% if user.profile.language_preference == "en" %}No tickets found.{% else %}Tidak ada tiket.{% endif %}</div>';
+                } else {
+                    html += '<div style="display:flex; flex-direction: column; gap: 8px;">';
+                    data.tickets.forEach(t => {
+                        let badge = t.status === 'open' ? '<span style="color:var(--error);">Open</span>' : (t.status === 'replied' ? '<span style="color:var(--warning);">Replied</span>' : '<span style="color:var(--success);">Closed</span>');
+                        html += `<div style="background: var(--bg-primary); padding: 12px; border-radius: 8px; border: 1px solid var(--bg-tertiary); cursor: pointer;" onclick="loadTicketChat(${t.id})">
+                            <div style="font-size: 0.8rem; color: var(--text-muted); display:flex; justify-content:space-between; margin-bottom: 6px;">
+                                <span>#${t.id} &bull; ${t.created_at}</span>
+                                <strong>${badge}</strong>
+                            </div>
+                            <div style="font-size: 0.9rem;">${t.issue}</div>
+                        </div>`;
+                    });
+                    html += '</div>';
+                }
+                content.innerHTML = html;
+            })
+            .catch(err => {
+                content.innerHTML = '<div style="color:var(--error); font-size: 0.9rem;">Failed to load tickets.</div>';
+            });
+        }
+
+        function loadTicketChat(ticketId, isPoll=false) {
+            const content = document.getElementById('helpChatContent');
+            if(!isPoll) {
+                content.innerHTML = '<div style="text-align:center; padding: 20px;"><div class="spinner" style="width:20px; height:20px; border-width:2px;"></div></div>';
+                clearChatPoll();
+            }
+            
+            fetch("/api/support/ticket/" + ticketId + "/")
+            .then(res => res.json())
+            .then(data => {
+                let html = `<div style="margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button onclick="loadMyTickets()" class="btn btn-sm btn-ghost">&larr;</button> 
+                        <strong>Ticket #${data.ticket_id}</strong>
+                    </div>
+                </div>`;
+                
+                html += `<div id="chatMessagesContainer" data-count="${data.messages.length}" style="display:flex; flex-direction: column; gap: 10px; margin-bottom: 15px; max-height: 250px; overflow-y: auto;">`;
+                data.messages.forEach(m => {
+                    let isUser = m.sender === 'user';
+                    let align = isUser ? 'align-self: flex-end; align-items: flex-end;' : 'align-self: flex-start; align-items: flex-start;';
+                    let bg = isUser ? 'var(--accent-primary)' : 'var(--bg-primary)';
+                    let color = isUser ? 'white' : 'var(--text-primary)';
+                    
+                    let attachmentHtml = m.attachment_url ? `<div style="margin-top: 5px;"><img src="${m.attachment_url}" style="max-width: 100%; border-radius: 8px; cursor: pointer;" onclick="window.open('${m.attachment_url}', '_blank')" /></div>` : '';
+                    html += `<div style="display: flex; flex-direction: column; max-width: 85%; ${align}">
+                        <span style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px;">${m.sender_name} &bull; ${m.created_at}</span>
+                        <div style="padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bg-tertiary); font-size: 0.9rem; line-height: 1.4; background: ${bg}; color: ${color}; white-space: pre-wrap;">${m.message}${attachmentHtml}</div>
+                    </div>`;
+                });
+                html += '</div>';
+                
+                let formHtml = '';
+                if(data.status !== 'closed') {
+                    formHtml = `<form onsubmit="replyTicketChat(event, ${data.ticket_id})" style="display:flex; gap: 8px; align-items: center;">
+                        <label style="cursor: pointer; padding: 8px; background: var(--bg-tertiary); border-radius: 6px;" title="Attach Image">
+                            📁 <input type="file" id="chatReplyAttachment" accept="image/*" style="display: none;" onchange="document.getElementById('imgAddedIndicator').style.display='inline';">
+                        </label>
+                        <div id="imgAddedIndicator" style="display:none; width: 8px; height: 8px; background: var(--success); border-radius: 50%; margin-left: -12px; margin-top: -15px;"></div>
+                        <input type="text" id="chatReplyInput" class="form-input" placeholder="{% if user.profile.language_preference == 'en' %}Type a reply...{% else %}Ketik balasan...{% endif %}" autocomplete="off" style="flex: 1; padding: 8px; font-size: 0.85rem;">
+                        <button type="submit" class="btn btn-primary btn-sm">Sent</button>
+                    </form>`;
+                } else {
+                    formHtml = `<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 10px; background: var(--bg-primary); border-radius: 8px;">{% if user.profile.language_preference == 'en' %}This ticket is closed.{% else %}Tiket ini telah ditutup.{% endif %}</div>`;
+                }
+                html += `<div id="chatReplyFormContainer" data-status="${data.status}">${formHtml}</div>`;
+                
+                if(!isPoll) {
+                    content.innerHTML = html;
+                    let chatPane = content.querySelector('#chatMessagesContainer');
+                    if(chatPane) chatPane.scrollTop = chatPane.scrollHeight;
+                    
+                    // Start polling
+                    chatPollInterval = setInterval(() => {
+                        loadTicketChat(ticketId, true);
+                    }, 3000);
+                } else {
+                    // Poll: Update Form Status
+                    let formContainer = document.getElementById('chatReplyFormContainer');
+                    if(formContainer && formContainer.getAttribute('data-status') !== data.status) {
+                        // Extract just the inner Form HTML
+                        let tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = html;
+                        let newFormContainer = tempDiv.querySelector('#chatReplyFormContainer');
+                        if (newFormContainer) {
+                            formContainer.innerHTML = newFormContainer.innerHTML;
+                            formContainer.setAttribute('data-status', data.status);
+                        }
+                    }
+
+                    // Poll: Update Container Messages
+                    let existingContainer = document.getElementById('chatMessagesContainer');
+                    if(existingContainer) {
+                        let oldCount = parseInt(existingContainer.getAttribute('data-count') || "0");
+                        if(data.messages.length > oldCount) {
+                            // Extract just the inner messages HTML
+                            let tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = html;
+                            let newContainer = tempDiv.querySelector('#chatMessagesContainer');
+                            existingContainer.innerHTML = newContainer.innerHTML;
+                            existingContainer.setAttribute('data-count', data.messages.length);
+                            existingContainer.scrollTop = existingContainer.scrollHeight;
+                        }
+                    }
+                }
+            })
+            .catch(err => {
+                if(!isPoll) {
+                    content.innerHTML = '<div style="color:var(--error); font-size: 0.9rem;">Failed to load chat.</div>';
+                }
+            });
+        }
+
+        function replyTicketChat(e, ticketId) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const input = document.getElementById('chatReplyInput');
+            const fileInput = document.getElementById('chatReplyAttachment');
+            const msg = input.value;
+            
+            if(!msg.trim() && (!fileInput || fileInput.files.length === 0)) {
+                return; // require something
+            }
+            
+            btn.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('message', msg);
+            if (fileInput && fileInput.files.length > 0) {
+                formData.append('attachment', fileInput.files[0]);
+            }
+            
+            fetch("/api/support/ticket/" + ticketId + "/", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    loadTicketChat(ticketId);
+                } else {
+                    alert('Error: ' + data.error);
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                alert('Connection Error');
+                btn.disabled = false;
+            });
+        }
+    </script>
+    {% endif %}
+
+    <!-- Global Fullscreen AI Loading Overlay -->
+    <div id="ai-loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; backdrop-filter: blur(5px);">
+        <div class="spinner" style="width: 80px; height: 80px; border-width: 6px; border-color: var(--accent-primary) transparent var(--accent-primary) transparent; margin-bottom: 24px; box-shadow: 0 0 15px var(--accent-glow); border-radius: 50%;"></div>
+        <h2 style="color: white; margin-bottom: 15px; font-weight: 600; font-size: 1.8rem; letter-spacing: 0.5px;">
+            {% if user.profile.language_preference == 'en' %}Commanding AI...{% else %}Memerintahkan AI...{% endif %}
+        </h2>
+        <p style="color: #e2e8f0; max-width: 500px; font-size: 1.1rem; line-height: 1.6; background: rgba(0,0,0,0.5); padding: 15px 25px; border-radius: var(--radius-lg); border: 1px solid rgba(255,255,255,0.1);">
+            {% if user.profile.language_preference == 'en' %}
+                Please wait while the system analyzes your material and generates high-quality learning content for you.
+                <br><span style="font-weight: 500; color: var(--accent-primary); display: block; margin-top: 10px;">This process usually takes 10-30 seconds.</span>
+            {% else %}
+                Harap tunggu sebentar selagi sistem menganalisis materi Anda dan menghasilkan konten pembelajaran yang berkualitas.
+                <br><span style="font-weight: 500; color: var(--accent-primary); display: block; margin-top: 10px;">Proses ini biasanya memakan waktu 10-30 detik.</span>
+            {% endif %}
+        </p>
+    </div>
+
+    <script>
+        function showAILoading() {
+            const overlay = document.getElementById('ai-loading-overlay');
+            if(overlay) {
+                overlay.style.display = 'flex';
+            }
+        }
+    </script>
 </body>
 
 </html>

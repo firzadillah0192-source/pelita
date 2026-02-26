@@ -8,52 +8,52 @@
         {% csrf_token %}
 
         <div class="form-group">
-            <label class="form-label">Source Name</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Source Name{% else %}Nama Sumber{% endif %}</label>
             <input type="text" name="name" class="form-input" placeholder="e.g., Python Basics" required>
         </div>
 
         <div class="form-group">
-            <label class="form-label">Source Type</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Source Type{% else %}Tipe Sumber{% endif %}</label>
             <select name="source_type" class="form-input" id="sourceType">
-                <option value="notion">Notion Page</option>
-                <option value="url">Public URL</option>
-                <option value="text">Paste Text</option>
-                <option value="pdf">PDF Document</option>
-                <option value="docx">Word Document</option>
+                <option value="notion">{% if user.profile.language_preference == 'en' %}Notion Page{% else %}Halaman Notion{% endif %}</option>
+                <option value="url">{% if user.profile.language_preference == 'en' %}Public URL{% else %}URL Publik{% endif %}</option>
+                <option value="text">{% if user.profile.language_preference == 'en' %}Paste Text{% else %}Tempel Teks{% endif %}</option>
+                <option value="pdf">{% if user.profile.language_preference == 'en' %}PDF Document{% else %}Dokumen PDF{% endif %}</option>
+                <option value="docx">{% if user.profile.language_preference == 'en' %}Word Document{% else %}Dokumen Word{% endif %}</option>
             </select>
         </div>
 
         <div id="notionFields">
             <div class="form-group">
-                <label class="form-label" id="externalIdLabel">Notion Page ID or URL</label>
+                <label class="form-label" id="externalIdLabel">{% if user.profile.language_preference == 'en' %}Notion Page ID or URL{% else %}ID/URL Halaman Notion{% endif %}</label>
                 <input type="text" name="external_id" class="form-input" placeholder="https://..." id="externalIdInput">
                 <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
-                    Ensure content is publicly accessible.
+                    {% if user.profile.language_preference == 'en' %}Ensure content is publicly accessible.{% else %}Pastikan konten dapat diakses publik.{% endif %}
                 </p>
             </div>
         </div>
 
         <div id="fileFields" style="display: none;">
             <div class="form-group">
-                <label class="form-label">Upload Document</label>
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Upload Document{% else %}Unggah Dokumen{% endif %}</label>
                 <input type="file" name="file" class="form-input" accept=".pdf,.docx">
                 <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
-                    Supported formats: PDF, DOCX (Word)
+                    {% if user.profile.language_preference == 'en' %}Supported formats: PDF, DOCX (Word){% else %}Format yang didukung: PDF, DOCX (Word){% endif %}
                 </p>
             </div>
         </div>
 
         <div id="textFields" style="display: none;">
             <div class="form-group">
-                <label class="form-label">Content</label>
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Content{% else %}Konten{% endif %}</label>
                 <textarea name="content_raw" class="form-input"
                     style="height: 200px; font-family: monospace;"></textarea>
             </div>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
-            <a href="{% url 'core:source_list' %}" class="btn btn-ghost">Cancel</a>
-            <button type="submit" class="btn btn-primary">Add Source</button>
+            <a href="{% url 'core:source_list' %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
+            <button type="submit" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Add Source{% else %}Tambah Sumber{% endif %}</button>
         </div>
     </form>
 </div>

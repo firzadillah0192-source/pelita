@@ -26,7 +26,7 @@
     </div>
 
     <!-- Answer Review -->
-    <h3 style="margin-bottom: var(--space-lg);">Review Answers</h3>
+    <h3 style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Review Answers{% else %}Tinjau Jawaban{% endif %}</h3>
 
     {% for answer in answers %}
     <div class="card"
@@ -34,6 +34,11 @@
         <div style="margin-bottom: var(--space-md);">
             <span style="font-weight: 600; font-size: 1.1rem;">{{ forloop.counter }}.</span>
             <span style="font-size: 1.1rem;">{{ answer.question.question_text }}</span>
+            {% if answer.question.image_url %}
+            <div style="margin-top: var(--space-sm); text-align: left;">
+                <img src="{{ answer.question.image_url }}" alt="Question Image" style="max-width: 100%; max-height: 250px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            </div>
+            {% endif %}
         </div>
 
         <div
@@ -68,8 +73,22 @@
         </div>
 
         {% if answer.question.explanation %}
-        <div style="font-size: 0.9rem; color: var(--text-secondary);">
-            <strong>Explanation:</strong> {{ answer.question.explanation }}
+        <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 8px;">
+            <strong style="color: var(--text-primary);">📝 {% if user.profile.language_preference == 'en' %}Explanation{% else %}Penjelasan{% endif %}:</strong> {{ answer.question.explanation }}
+        </div>
+        {% endif %}
+
+        {% if answer.question.analysis %}
+        <div style="font-size: 0.9rem; color: var(--text-secondary); background: rgba(99, 102, 241, 0.08); padding: 10px; border-radius: 8px; border-left: 3px solid var(--accent-primary); margin-bottom: 8px;">
+            <strong style="color: var(--accent-primary);">💡 {% if user.profile.language_preference == 'en' %}Analysis{% else %}Analisa Singkat{% endif %}:</strong> {{ answer.question.analysis }}
+        </div>
+        {% endif %}
+
+        {% if answer.question.reference_url %}
+        <div style="font-size: 0.85rem; padding-top: 5px;">
+            <a href="{{ answer.question.reference_url }}" target="_blank" style="color: var(--accent-primary); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                🔗 {% if user.profile.language_preference == 'en' %}Learning Reference / Documentation{% else %}Referensi Pembelajaran / Dokumentasi{% endif %}
+            </a>
         </div>
         {% endif %}
     </div>

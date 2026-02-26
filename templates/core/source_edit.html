@@ -16,12 +16,12 @@
         <form method="post">
             {% csrf_token %}
             <div class="form-group" style="margin-bottom: var(--space-md);">
-                <label for="name" class="form-label">Source Name</label>
+                <label for="name" class="form-label">{% if user.profile.language_preference == 'en' %}Source Name{% else %}Nama Sumber{% endif %}</label>
                 <input type="text" name="name" id="name" class="form-control" value="{{ source.name }}" required>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: var(--space-lg);">
-                <a href="{% url 'core:source_list' %}" class="btn btn-ghost">Cancel</a>
+                <a href="{% url 'core:source_list' %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
                 <button type="submit" class="btn btn-primary">Save Changes</button>
             </div>
         </form>

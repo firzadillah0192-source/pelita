@@ -27,13 +27,13 @@
             </div>
 
             <div class="form-group">
-                <label for="description" class="form-label">Description</label>
+                <label for="description" class="form-label">{% if user.profile.language_preference == 'en' %}Description{% else %}Deskripsi{% endif %}</label>
                 <textarea id="description" name="description" class="form-input"
                     rows="3">{{ quiz.description }}</textarea>
             </div>
 
             <div style="display: flex; justify-content: flex-end;">
-                <button type="submit" class="btn btn-secondary">Save Metadata</button>
+                <button type="submit" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Save Metadata{% else %}Simpan Data{% endif %}</button>
             </div>
         </form>
     </div>
@@ -45,8 +45,7 @@
         <p style="color: var(--text-secondary); margin-bottom: var(--space-lg); font-size: 0.95rem;">
             Unhappy with the current questions? You can regenerate them using AI based on the original source.
             <br>
-            <strong style="color: var(--error);">Warning: This will delete all existing questions and answers for this
-                quiz!</strong>
+            <strong style="color: var(--accent-primary);">Good News: Your old questions will not be deleted! They will be kept as a previous version that you can restore at any time.</strong>
         </p>
 
         {% if source %}
@@ -56,42 +55,50 @@
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
                 <div class="form-group">
-                    <label for="num_questions" class="form-label">Number of Questions</label>
+                    <label for="num_questions" class="form-label">{% if user.profile.language_preference == 'en' %}Number of Questions{% else %}Jumlah Pertanyaan{% endif %}</label>
                     <input type="number" id="num_questions" name="num_questions" class="form-input"
                         value="{{ quiz.questions.count }}" min="1" max="50">
                 </div>
 
                 <div class="form-group">
-                    <label for="difficulty" class="form-label">Difficulty</label>
+                    <label for="difficulty" class="form-label">{% if user.profile.language_preference == 'en' %}Difficulty{% else %}Tingkat Kesulitan{% endif %}</label>
                     <select id="difficulty" name="difficulty" class="form-input" style="padding-right: 2rem;">
-                        <option value="easy" {% if is_easy %}selected{% endif %}>Easy</option>
-                        <option value="medium" {% if is_medium %}selected{% endif %}>Medium</option>
-                        <option value="hard" {% if is_hard %}selected{% endif %}>Hard</option>
+                        <option value="easy" {% if is_easy %}selected{% endif %}>{% if user.profile.language_preference == 'en' %}Easy{% else %}Mudah{% endif %}</option>
+                        <option value="medium" {% if is_medium %}selected{% endif %}>{% if user.profile.language_preference == 'en' %}Medium{% else %}Sedang{% endif %}</option>
+                        <option value="hard" {% if is_hard %}selected{% endif %}>{% if user.profile.language_preference == 'en' %}Hard{% else %}Sulit{% endif %}</option>
                     </select>
                 </div>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Question Types</label>
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Question Types{% else %}Tipe Pertanyaan{% endif %}</label>
                 <div style="display: flex; gap: var(--space-md); flex-wrap: wrap;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" name="question_types" value="multiple_choice" checked>
-                        <span>Multiple Choice</span>
+                        <span>{% if user.profile.language_preference == 'en' %}Multiple Choice{% else %}Pilihan Ganda{% endif %}</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" name="question_types" value="true_false">
-                        <span>True/False</span>
+                        <span>{% if user.profile.language_preference == 'en' %}True/False{% else %}Benar/Salah{% endif %}</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" name="question_types" value="fill_blank">
-                        <span>Fill in the Blank</span>
+                        <span>{% if user.profile.language_preference == 'en' %}Fill in the Blank{% else %}Isi Bagian Kosong{% endif %}</span>
                     </label>
                 </div>
             </div>
 
+            <div class="form-group">
+                <label class="form-label">{% if user.profile.language_preference == 'en' %}Language{% else %}Bahasa{% endif %}</label>
+                <select name="language" class="form-input">
+                    <option value="Indonesian" selected>Bahasa Indonesia</option>
+                    <option value="English">English</option>
+                </select>
+            </div>
+
             <div style="display: flex; justify-content: flex-end;">
                 <button type="submit" class="btn btn-primary"
-                    onclick="return confirm('Are you sure? This will replace all current questions.');">
+                    onclick="if(confirm('Are you sure? A new version will be created.')) { showAILoading(); return true; } return false;">
                     ⚡ Regenerate Quiz
                 </button>
             </div>
@@ -102,6 +109,38 @@
         </div>
         {% endif %}
     </div>
+
+    <!-- 3. Versions Section -->
+    {% if versions|length > 1 %}
+    <div class="card" style="margin-top: var(--space-xl);">
+        <h3 class="card-title" style="margin-bottom: var(--space-md);">Available Versions</h3>
+        <p style="color: var(--text-secondary); margin-bottom: var(--space-md); font-size: 0.9rem;">
+            Pick a previous version to set it as active. Currently Active: <strong>Version {{ quiz.version }}</strong>
+        </p>
+        <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+            {% for version in versions %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-sm) var(--space-md); background: var(--bg-secondary); border-radius: var(--radius-md); {% if version == quiz.version %}border: 1px solid var(--accent-primary);{% endif %}">
+                <div>
+                    <span style="font-weight: 600;">Version {{ version }}</span>
+                    {% if version == quiz.version %}
+                        <span class="badge" style="background: var(--accent-glow); color: var(--accent-primary); margin-left: 8px;">{% if user.profile.language_preference == 'en' %}Active{% else %}Aktif{% endif %}</span>
+                    {% endif %}
+                </div>
+                {% if version != quiz.version %}
+                <form method="post" style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="restore_version">
+                    <input type="hidden" name="version" value="{{ version }}">
+                    <button type="submit" class="btn btn-secondary" style="padding: 4px 12px; font-size: 0.8rem;" onclick="return confirm('Restore this version?');">
+                        Restore
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}

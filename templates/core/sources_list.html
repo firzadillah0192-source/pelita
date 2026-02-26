@@ -4,14 +4,14 @@
 {% if selected_user %}
 {{ selected_user.username }}'s Sources
 {% else %}
-Learning Sources
+{% if user.profile.language_preference == 'en' %}Learning Sources{% else %}Sumber Belajar{% endif %}
 {% endif %}
 {% endblock %}
 
 {% block top_actions %}
 {% if selected_user or not user_grouped_sources %}
 <a href="{% url 'core:source_add' %}" class="btn btn-primary">
-    <span>+ Add Source</span>
+    <span>+ {% if user.profile.language_preference == 'en' %}Add Source{% else %}Tambah Sumber{% endif %}</span>
 </a>
 {% endif %}
 
@@ -27,7 +27,7 @@ Learning Sources
 {% if user_grouped_sources %}
 <!-- STAFF VIEW: List of Users who have sources -->
 <div style="margin-bottom: var(--space-xl);">
-    <p style="color: var(--text-secondary);">Select a student to view their indexed learning materials.</p>
+    <p style="color: var(--text-secondary);">{% if user.profile.language_preference == 'en' %}Select a student to view their indexed learning materials.{% else %}Pilih siswa untuk melihat materi belajar mereka yang terindeks.{% endif %}</p>
 </div>
 
 <div class="grid"
@@ -43,7 +43,7 @@ Learning Sources
         <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-lg);">
             {{ u.source_count }} Learning Source{{ u.source_count|pluralize }}
         </div>
-        <a href="?user_id={{ u.id }}" class="btn btn-secondary" style="width: 100%;">View Sources</a>
+        <a href="?user_id={{ u.id }}" class="btn btn-secondary" style="width: 100%;">{% if user.profile.language_preference == 'en' %}View Sources{% else %}Lihat Sumber{% endif %}</a>
     </div>
     {% endfor %}
 </div>
@@ -57,7 +57,7 @@ Learning Sources
         {{ selected_user.username|slice:":1"|upper }}
     </div>
     <div style="color: var(--text-secondary); font-size: 0.95rem;">
-        Viewing sources for <strong>{{ selected_user.username }}</strong>
+        {% if user.profile.language_preference == 'en' %}Viewing sources for{% else %}Melihat sumber untuk{% endif %} <strong>{{ selected_user.username }}</strong>
     </div>
 </div>
 {% endif %}
@@ -87,7 +87,7 @@ Learning Sources
         </div>
 
         <div style="margin-bottom: var(--space-md); color: var(--text-secondary); font-size: 0.9rem;">
-            Last synced:
+            {% if user.profile.language_preference == 'en' %}Last synced:{% else %}Sinkronasi terakhir:{% endif %}
             {{ source.last_synced|date:"M d, H:i"|default:"Never" }}
         </div>
 
@@ -102,7 +102,7 @@ Learning Sources
         {% endif %}
 
         <div style="display: flex; gap: var(--space-sm);">
-            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-secondary" style="flex: 1;">View</a>
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-secondary" style="flex: 1;">{% if user.profile.language_preference == 'en' %}View{% else %}Lihat{% endif %}</a>
             <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-ghost" title="Sync Now">↻</a>
         </div>
     </div>
@@ -171,9 +171,9 @@ Learning Sources
 {% else %}
 <div class="empty-state">
     <div class="empty-state-icon">📚</div>
-    <h3 class="empty-state-title">No Learning Sources Yet</h3>
-    <p style="margin-bottom: var(--space-lg);">Connect a Notion page or add content to start learning.</p>
-    <a href="{% url 'core:source_add' %}" class="btn btn-primary">Add Your First Source</a>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Learning Sources Yet{% else %}Belum Ada Sumber Belajar{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Connect a Notion page or add content to start learning.{% else %}Tambahkan sumber konten Anda untuk memulai pembelajaran.{% endif %}</p>
+    <a href="{% url 'core:source_add' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Add Your First Source{% else %}Tambah Sumber Pertama Anda{% endif %}</a>
 </div>
 {% endif %}
 

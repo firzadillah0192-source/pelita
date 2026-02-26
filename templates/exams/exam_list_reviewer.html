@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>{% if is_admin %}System Exam Audit{% else %}My Created Exams{% endif %}</h1>
     <a href="{% url 'exams:create' %}" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Assign New Exam
+        <i class="bi bi-plus-lg"></i> {% if user.profile.language_preference == 'en' %}Assign New Exam{% else %}Tugaskan Ujian Baru{% endif %}
     </a>
 </div>
 
@@ -17,24 +17,24 @@
             <div class="d-flex w-100 justify-content-between align-items-center">
                 <div>
                     <h5 class="mb-1">{{ exam.title }}</h5>
-                    <p class="mb-1">Assigned to: <strong>{{ exam.assignee.username }}</strong></p>
+                    <p class="mb-1">{% if user.profile.language_preference == 'en' %}Assigned to:{% else %}Ditugaskan ke:{% endif %} <strong>{{ exam.assignee.username }}</strong></p>
                     {% if is_admin %}
-                    <p class="mb-1">Creator: <span class="text-info">{{ exam.creator.username }}</span></p>
+                    <p class="mb-1">{% if user.profile.language_preference == 'en' %}Creator:{% else %}Pembuat:{% endif %} <span class="text-info">{{ exam.creator.username }}</span></p>
                     {% endif %}
                     <small class="text-muted">Assigned: {{ exam.assigned_at|date:"M d, Y" }} &bull; {{ exam.questions.count }} questions</small>
                 </div>
                 <div class="text-end" style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
                     <div style="display: flex; gap: 6px; align-items: center;">
-                        <a href="{% url 'exams:detail' exam.id %}" class="btn btn-sm btn-outline-info">Preview</a>
+                        <a href="{% url 'exams:detail' exam.id %}" class="btn btn-sm btn-outline-info">{% if user.profile.language_preference == 'en' %}Preview{% else %}Pratinjau{% endif %}</a>
 
                         {% if exam.status == 'pending' and not is_admin %}
-                        <a href="{% url 'exams:edit' exam.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a href="{% url 'exams:edit' exam.id %}" class="btn btn-sm btn-outline-secondary">{% if user.profile.language_preference == 'en' %}Edit{% else %}Ubah{% endif %}</a>
                         {% endif %}
 
                         {% if not is_admin %}
                         <form method="post" action="{% url 'exams:delete' exam.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to DELETE this exam? This cannot be undone.');">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</button>
                         </form>
                         {% endif %}
                     </div>
@@ -42,7 +42,7 @@
                     {% if exam.status == 'completed' or exam.status == 'graded' %}
                     <span class="badge bg-success">Score: {{ exam.score|floatformat:1 }}%</span>
                     {% elif exam.status == 'in_progress' %}
-                    <span class="badge bg-warning text-dark">In Progress</span>
+                    <span class="badge bg-warning text-dark">{% if user.profile.language_preference == 'en' %}In Progress{% else %}Sedang Berjalan{% endif %}</span>
                     {% else %}
                     <span class="badge bg-secondary">Pending</span>
                     {% endif %}
@@ -51,8 +51,8 @@
         </div>
         {% empty %}
         <div class="list-group-item text-center py-5 text-muted">
-            <p class="mb-3">You haven't assigned any exams yet.</p>
-            <a href="{% url 'exams:create' %}" class="btn btn-outline-primary">Assign Your First Exam</a>
+            <p class="mb-3">{% if user.profile.language_preference == 'en' %}You haven't assigned any exams yet.{% else %}Anda belum menugaskan ujian apa pun.{% endif %}</p>
+            <a href="{% url 'exams:create' %}" class="btn btn-outline-primary">{% if user.profile.language_preference == 'en' %}Assign Your First Exam{% else %}Tugaskan Ujian Pertama Anda{% endif %}</a>
         </div>
         {% endfor %}
     </div>

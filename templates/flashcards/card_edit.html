@@ -8,17 +8,17 @@
         {% csrf_token %}
 
         <div class="form-group">
-            <label class="form-label">Front (Question)</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Front (Question){% else %}Depan (Pertanyaan){% endif %}</label>
             <textarea name="front" class="form-input" rows="3" required>{{ card.front }}</textarea>
         </div>
 
         <div class="form-group">
-            <label class="form-label">Back (Answer)</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Back (Answer){% else %}Belakang (Jawaban){% endif %}</label>
             <textarea name="back" class="form-input" rows="5" required>{{ card.back }}</textarea>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
-            <a href="{% url 'flashcards:deck_detail' card.deck.pk %}" class="btn btn-ghost">Cancel</a>
+            <a href="{% url 'flashcards:deck_detail' card.deck.pk %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
             <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
     </form>

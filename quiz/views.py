@@ -23,14 +23,14 @@ def quiz_list(request):
     
     if active_role in ['admin', 'reviewer']:
         # Admins and Reviewers see all quizzes
-        quizzes = Quiz.objects.all().order_by('-created_at')
+        quizzes = Quiz.objects.all().order_by('order', '-created_at')
         # Show latest 10 attempts globally, no dedup needed for admin usually, 
         # but let's dedup too to keep it clean if testing
         all_att = QuizAttempt.objects.select_related('quiz', 'user').order_by('-completed_at')
         limit = 10
     else:
         # Students only see their own quizzes 
-        quizzes = Quiz.objects.filter(user=request.user).order_by('-created_at')
+        quizzes = Quiz.objects.filter(user=request.user).order_by('order', '-created_at')
         all_att = QuizAttempt.objects.filter(user=request.user).select_related('quiz').order_by('-completed_at')
         limit = 5
 
@@ -85,7 +85,8 @@ def quiz_start(request, pk):
     attempt = QuizAttempt.objects.create(
         user=request.user,
         quiz=quiz,
-        total_questions=quiz.questions.count(),
+        total_questions=quiz.total_questions,
+        quiz_version=quiz.version,
     )
     
     return redirect('quiz:take', attempt_pk=attempt.pk)
@@ -101,7 +102,7 @@ def quiz_take(request, attempt_pk):
     if attempt.completed_at:
         return redirect('quiz:result', attempt_pk=attempt_pk)
     
-    questions = attempt.quiz.questions.prefetch_related('options').all()
+    questions = attempt.quiz.questions.filter(version=attempt.quiz_version).prefetch_related('options').all()
     answered_ids = set(attempt.answers.values_list('question_id', flat=True))
     
     context = {
@@ -123,7 +124,10 @@ def quiz_submit(request, attempt_pk):
     attempt = get_object_or_404(QuizAttempt, pk=attempt_pk)
     
     if attempt.completed_at:
-        return JsonResponse({'error': 'Quiz already completed'}, status=400)
+        return JsonResponse({
+            'error': 'Quiz already completed', 
+            'redirect_url': f'/quiz/result/{attempt.pk}/'
+        }, status=400)
     
     try:
         data = json.loads(request.body)
@@ -145,20 +149,20 @@ def quiz_submit(request, attempt_pk):
         
         if question.question_type == 'multiple_choice':
             option_id = answer_data.get('option_id')
-            selected_option = QuestionOption.objects.filter(pk=option_id).first()
+            selected_option = QuestionOption.objects.filter(pk=option_id).first() if option_id else None
             if selected_option and selected_option.is_correct:
                 is_correct = True
         
         elif question.question_type == 'true_false':
             option_id = answer_data.get('option_id')
-            selected_option = QuestionOption.objects.filter(pk=option_id).first()
+            selected_option = QuestionOption.objects.filter(pk=option_id).first() if option_id else None
             if selected_option and selected_option.is_correct:
                 is_correct = True
         
         elif question.question_type == 'fill_blank':
             text_answer = answer_data.get('text', '').strip().lower()
             correct_option = question.options.filter(is_correct=True).first()
-            if correct_option and text_answer == correct_option.text.strip().lower():
+            if correct_option and text_answer and text_answer == correct_option.text.strip().lower():
                 is_correct = True
         
         if is_correct:
@@ -181,7 +185,7 @@ def quiz_submit(request, attempt_pk):
     
     # Update daily progress
     today = date.today()
-    progress, _ = DailyProgress.objects.get_or_create(date=today)
+    progress, _ = DailyProgress.objects.get_or_create(user=request.user, date=today)
     progress.quizzes_taken += 1
     progress.save()
     
@@ -212,19 +216,30 @@ def quiz_result(request, attempt_pk):
 
 
 @login_required
-def generate_quiz(request, source_pk):
+def generate_quiz(request, source_pk=None):
     """
     Generate quiz from content source using AI
     """
-    source = get_object_or_404(ContentSource, pk=source_pk)
-    
     if request.method == 'POST':
+        source_id = request.POST.get('source_id')
+        if not source_pk and source_id:
+            source_pk = source_id
+            
+        if not source_pk:
+            messages.error(request, 'Please select a source.')
+            return redirect('quiz:generate')
+            
+        source = get_object_or_404(ContentSource, pk=source_pk)
         from integrations.ai_generator import AIGenerator
         
         quiz_title = request.POST.get('title', f"Quiz: {source.name}")
+        if not quiz_title.strip():
+            quiz_title = f"Quiz: {source.name}"
+            
         difficulty = request.POST.get('difficulty', 'medium')
         num_questions = int(request.POST.get('num_questions', 10))
         question_types = request.POST.getlist('question_types', ['multiple_choice'])
+        language = request.POST.get('language', 'Indonesian')
         
         try:
             content = source.content_parsed or source.content_raw
@@ -238,6 +253,7 @@ def generate_quiz(request, source_pk):
                 num_questions=num_questions,
                 difficulty=difficulty,
                 question_types=question_types,
+                language=language,
             )
             
             # Create quiz
@@ -255,6 +271,9 @@ def generate_quiz(request, source_pk):
                     question_type=q_data.get('type', 'multiple_choice'),
                     question_text=q_data['question'],
                     explanation=q_data.get('explanation', ''),
+                    analysis=q_data.get('analysis', ''),
+                    reference_url=q_data.get('reference_url', ''),
+                    image_url=q_data.get('image_url', ''),
                     order=i + 1,
                 )
                 
@@ -273,8 +292,16 @@ def generate_quiz(request, source_pk):
             messages.error(request, f'Error generating quiz: {str(e)}')
             return redirect('core:source_detail', pk=source_pk)
     
+    source = None
+    if source_pk:
+        source = get_object_or_404(ContentSource, pk=source_pk)
+    
+    # We only show sources belonging to the user for the dropdown
+    sources = ContentSource.objects.filter(user=request.user)
+    
     context = {
         'source': source,
+        'sources': sources,
     }
     
     return render(request, 'quiz/generate.html', context)
@@ -305,11 +332,12 @@ def attempt_delete(request, pk):
     else:
         attempt = get_object_or_404(QuizAttempt, pk=pk, user=request.user)
         
+    quiz_id = attempt.quiz.id
     quiz_title = attempt.quiz.title
     attempt.delete()
     
     messages.success(request, f'History for "{quiz_title}" deleted.')
-    return redirect('quiz:list')
+    return redirect('quiz:detail', pk=quiz_id)
 
 
 @login_required
@@ -348,6 +376,7 @@ def quiz_edit(request, pk):
                 new_num = 10
                 
             question_types = request.POST.getlist('question_types', ['multiple_choice'])
+            language = request.POST.get('language', 'Indonesian')
             
             # Validation
             source = quiz.source
@@ -361,21 +390,21 @@ def quiz_edit(request, pk):
                 return redirect('quiz:edit', pk=pk)
                 
             try:
-                # Call AI
                 generator = AIGenerator()
                 questions_data = generator.generate_quiz(
                     content=content,
                     num_questions=new_num,
                     difficulty=new_difficulty,
                     question_types=question_types,
+                    language=language,
                 )
                 
                 # Update Quiz Metadata
+                from django.db.models import Max
+                max_v = quiz.questions.aggregate(Max('version'))['version__max'] or 0
                 quiz.difficulty = new_difficulty
+                quiz.version = max_v + 1
                 quiz.save()
-                
-                # DELETE OLD QUESTIONS
-                quiz.questions.all().delete()
                 
                 # Insert NEW QUESTIONS
                 for i, q_data in enumerate(questions_data):
@@ -384,6 +413,10 @@ def quiz_edit(request, pk):
                         question_type=q_data.get('type', 'multiple_choice'),
                         question_text=q_data['question'],
                         explanation=q_data.get('explanation', ''),
+                        analysis=q_data.get('analysis', ''),
+                        reference_url=q_data.get('reference_url', ''),
+                        image_url=q_data.get('image_url', ''),
+                        version=quiz.version,
                         order=i + 1,
                     )
                     
@@ -401,10 +434,27 @@ def quiz_edit(request, pk):
             except Exception as e:
                 messages.error(request, f"Regeneration failed: {e}")
                 return redirect('quiz:edit', pk=pk)
+                
+        elif action == 'restore_version':
+            try:
+                version_to_restore = int(request.POST.get('version', 1))
+                if quiz.questions.filter(version=version_to_restore).exists():
+                    quiz.version = version_to_restore
+                    quiz.save()
+                    messages.success(request, f'Quiz actively restored to Version {version_to_restore}.')
+                else:
+                    messages.error(request, f'Version {version_to_restore} not found.')
+            except ValueError:
+                messages.error(request, 'Invalid version number.')
+            return redirect('quiz:edit', pk=pk)
+
+    # Get distinct versions that have questions
+    versions = list(quiz.questions.values_list('version', flat=True).distinct().order_by('-version'))
 
     context = {
         'quiz': quiz,
         'source': quiz.source,
+        'versions': versions,
         'is_easy': quiz.difficulty == 'easy',
         'is_medium': quiz.difficulty == 'medium',
         'is_hard': quiz.difficulty == 'hard',

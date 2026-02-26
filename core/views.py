@@ -7,13 +7,17 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.utils import timezone
+from django.core.mail import send_mail
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from django.contrib.auth.tokens import default_token_generator
 from django.views.decorators.http import require_POST
 import json
 from django.db.models import Sum, Count, Avg
 from datetime import date, timedelta
 
 from .models import ContentSource, StudySession, DailyProgress, UserProfile
+from django.contrib.auth import login
 from flashcards.models import Deck, Card
 from quiz.models import Quiz, QuizAttempt
 from exams.models import Exam
@@ -83,6 +87,10 @@ def dashboard(request):
     if not hasattr(request.user, 'profile'):
         UserProfile.objects.create(user=request.user)
     
+    # Check for approval
+    if not request.user.profile.is_approved:
+        return render(request, 'core/pending_approval.html')
+    
     # Determine active role
     # Default to 'student' unless switched
     active_role = request.session.get('active_role', 'student')
@@ -144,11 +152,32 @@ def dashboard(request):
         # Get or create today's progress
         daily_progress, _ = DailyProgress.objects.get_or_create(user=request.user, date=today)
         
-        # Calculate streak
-        streak = 1
-        check_date = today - timedelta(days=1)
-        while DailyProgress.objects.filter(user=request.user, date=check_date, cards_studied__gt=0).exists():
-            streak += 1
+        from django.db.models import Q
+        
+        # Calculate streak (Cards Studied OR Quizzes Taken)
+        streak = 0
+        
+        # Check if user studied today
+        has_studied_today = DailyProgress.objects.filter(
+            Q(cards_studied__gt=0) | Q(quizzes_taken__gt=0),
+            user=request.user, 
+            date=today
+        ).exists()
+        
+        if has_studied_today:
+            streak = 1
+            check_date = today - timedelta(days=1)
+        else:
+            streak = 0
+            check_date = today - timedelta(days=1)
+            # If they haven't studied today, their streak might still be alive from yesterday
+            
+        # Count backwards for consecutive previous days
+        while DailyProgress.objects.filter(Q(cards_studied__gt=0) | Q(quizzes_taken__gt=0), user=request.user, date=check_date).exists():
+            if streak == 0:
+                streak = 1 # Start counting past streak
+            else:
+                streak += 1
             check_date -= timedelta(days=1)
         
         # Stats
@@ -467,3 +496,127 @@ def source_edit(request, pk):
     return render(request, 'core/source_edit.html', {
         'source': source
     })
+
+def register(request):
+    """
+    User registration view with Email Activation
+    """
+    if request.user.is_authenticated:
+        return redirect('core:dashboard')
+        
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        password = request.POST.get('password')
+        confirm_password = request.POST.get('confirm_password')
+        
+        if not email:
+            messages.error(request, "Email is required.")
+        elif User.objects.filter(username=email).exists():
+            messages.error(request, "An account with this email already exists.")
+        elif password != confirm_password:
+            messages.error(request, "Passwords do not match.")
+        elif len(password) < 8:
+            messages.error(request, "Password must be at least 8 characters.")
+        else:
+            try:
+                user = User.objects.create_user(username=email, email=email, password=password)
+                user.is_active = True # We use is_approved flag to gate dashboard access
+                user.save()
+                
+                UserProfile.objects.create(user=user, tier='L1', is_approved=False)
+                
+                # Generate activation token
+                uid = urlsafe_base64_encode(force_bytes(user.pk))
+                token = default_token_generator.make_token(user)
+                
+                activation_link = request.build_absolute_uri(
+                    f'/accounts/activate/{uid}/{token}/'
+                )
+                
+                # Send Activation Email
+                send_mail(
+                    'Activate Your PELITA Account',
+                    f'Hello,\n\nWelcome to PELITA! Please click the link below to verify your email and activate your account:\n\n{activation_link}\n\nIf you did not register for this account, please ignore this email.',
+                    None,
+                    [email],
+                    fail_silently=True,
+                )
+                
+                return render(request, 'registration/register_done.html', {'email': email})
+            except Exception as e:
+                messages.error(request, f"Error: {e}")
+                
+    return render(request, 'registration/register.html')
+
+def activate(request, uidb64, token):
+    """
+    Confirm email and activate user account
+    """
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    if user is not None and default_token_generator.check_token(user, token):
+        # Mark as approved (email verified)
+        profile = user.profile
+        profile.is_approved = True
+        profile.save()
+        
+        login(request, user)
+        messages.success(request, "Your email has been verified and your account is now active!")
+        return redirect('core:dashboard')
+    else:
+        return render(request, 'registration/activation_invalid.html')
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
+
+@login_required
+def profile_settings(request):
+    """
+    User profile settings: Language and Password management
+    """
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        
+        if action == 'update_profile':
+            # Update Language and Username
+            language = request.POST.get('language')
+            username = request.POST.get('username')
+            
+            if username and username != request.user.username:
+                if User.objects.filter(username=username).exclude(pk=request.user.pk).exists():
+                    messages.error(request, 'Username already taken.')
+                else:
+                    request.user.username = username
+                    request.user.save()
+            
+            if language in ['id', 'en']:
+                request.user.profile.language_preference = language
+                request.user.profile.save()
+                
+            messages.success(request, 'Profile updated successfully.')
+            return redirect('core:profile_settings')
+            
+        elif action == 'change_password':
+            form = PasswordChangeForm(request.user, request.POST)
+            if form.is_valid():
+                user = form.save()
+                update_session_auth_hash(request, user)  # Keep the user logged in
+                messages.success(request, 'Your password was successfully updated!')
+                return redirect('core:profile_settings')
+            else:
+                for error in list(form.errors.values()):
+                    messages.error(request, error)
+    else:
+        form = PasswordChangeForm(request.user)
+
+    user_lang = request.user.profile.language_preference if hasattr(request.user, 'profile') else 'id'
+
+    context = {
+        'password_form': form,
+        'user_lang': user_lang,
+    }
+    
+    return render(request, 'core/profile.html', context)

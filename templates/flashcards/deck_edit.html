@@ -23,7 +23,7 @@
             </div>
 
             <div class="form-group">
-                <label for="description" class="form-label">Description</label>
+                <label for="description" class="form-label">{% if user.profile.language_preference == 'en' %}Description{% else %}Deskripsi{% endif %}</label>
                 <textarea id="description" name="description" class="form-input"
                     rows="3">{{ deck.description }}</textarea>
             </div>

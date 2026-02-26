@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block page_title %}{% if user.profile.language_preference == 'en' %}Ticket #{{ ticket.id }}{% else %}Tiket #{{ ticket.id }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: var(--space-xl);">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+            <h2 class="card-title">{% if user.profile.language_preference == 'en' %}Ticket #{{ ticket.id }} Details{% else %}Rincian Tiket #{{ ticket.id }}{% endif %}</h2>
+            <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 8px;">
+                <strong>{% if user.profile.language_preference == 'en' %}User:{% else %}Pengguna:{% endif %}</strong> {{ ticket.user.username }}<br>
+                <strong>Email:</strong> {{ ticket.email }}<br>
+                <strong>Tel:</strong> {{ ticket.phone }}<br>
+                <strong>{% if user.profile.language_preference == 'en' %}Created:{% else %}Dibuat:{% endif %}</strong> {{ ticket.created_at|date:"M d, Y H:i" }}
+            </div>
+        </div>
+        <div>
+            <form method="post" style="display: flex; gap: var(--space-sm); align-items: center;">
+                {% csrf_token %}
+                <select name="status" class="form-input" style="padding: 6px 12px; width: 140px;">
+                    <option value="open" {% if ticket.status == 'open' %}selected{% endif %}>Open</option>
+                    <option value="replied" {% if ticket.status == 'replied' %}selected{% endif %}>Replied</option>
+                    <option value="closed" {% if ticket.status == 'closed' %}selected{% endif %}>Closed</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {% if user.profile.language_preference == 'en' %}Update Status{% else %}Perbarui Status{% endif %}
+                </button>
+            </form>
+            <div style="margin-top: 15px; text-align: right;">
+                <a href="{% url 'core:admin_support_list' %}" class="btn btn-ghost" style="font-size: 0.85rem;">
+                    &larr; {% if user.profile.language_preference == 'en' %}Back to List{% else %}Kembali ke Daftar{% endif %}
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="background: var(--bg-tertiary); max-width: 800px; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column;">
+    <!-- Chat History -->
+    <div id="chatHistory" data-count="{{ chat_messages|length }}" style="padding: var(--space-lg); max-height: 500px; background: var(--bg-primary); overflow-y: auto; display: flex; flex-direction: column; gap: 15px;">
+        {% for msg in chat_messages %}
+            <div style="display: flex; flex-direction: column; max-width: 80%; {% if msg.sender == user %}align-self: flex-end; align-items: flex-end;{% else %}align-self: flex-start; align-items: flex-start;{% endif %}">
+                <span style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px;">
+                    {{ msg.sender.username }} &bull; {{ msg.created_at|date:"M d, H:i" }}
+                </span>
+                <div style="padding: 10px 15px; border-radius: 12px; font-size: 0.95rem; line-height: 1.5; color: {% if msg.sender == user %}white{% else %}var(--text-primary){% endif %}; background: {% if msg.sender == user %}var(--accent-primary){% else %}var(--bg-secondary){% endif %}; white-space: pre-wrap;">{{ msg.message }}
+                    {% if msg.attachment %}
+                    <div style="margin-top: 8px;">
+                        <img src="{{ msg.attachment.url }}" style="max-width: 100%; border-radius: 8px; cursor: pointer;" onclick="window.open('{{ msg.attachment.url }}', '_blank')" />
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <div style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-top: 20px;">
+                {% if user.profile.language_preference == 'en' %}No messages yet.{% else %}Belum ada pesan.{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Chat Input Form -->
+    <div style="padding: var(--space-md); border-top: 1px solid var(--bg-tertiary); background: var(--bg-primary);">
+        <form method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: var(--space-sm);">
+            {% csrf_token %}
+            <div style="display: flex; gap: var(--space-sm); align-items: flex-end;">
+                <textarea name="message" class="form-input" rows="3" placeholder="{% if user.profile.language_preference == 'en' %}Type your reply to the user...{% else %}Ketik balasan Anda ke pengguna...{% endif %}" style="resize: vertical; flex: 1;"></textarea>
+                <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+                    <label style="cursor: pointer; font-size: 0.85rem; padding: 4px 8px; border: 1px dashed var(--bg-tertiary); border-radius: 4px; color: var(--text-muted);">
+                        📎 {% if user.profile.language_preference == 'en' %}Attach Image{% else %}Lampirkan Gambar{% endif %}
+                        <input type="file" name="attachment" accept="image/*" style="display: none;" onchange="this.parentElement.style.borderColor='var(--success)'; this.parentElement.style.color='var(--success)';">
+                    </label>
+                    <button type="submit" class="btn btn-primary" onclick="if(!this.form.message.value && !this.form.attachment.value) return false;">
+                        {% if user.profile.language_preference == 'en' %}Send Reply{% else %}Kirim Balasan{% endif %} &rarr;
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Scroll to bottom on load
+    const chatHistory = document.getElementById('chatHistory');
+    if (chatHistory) {
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    // Auto Refresh Polling (Every 3 seconds)
+    setInterval(() => {
+        fetch(window.location.href)
+        .then(res => res.text())
+        .then(html => {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = html;
+            const newHistory = tempDiv.querySelector('#chatHistory');
+            
+            if (newHistory) {
+                const oldCount = parseInt(chatHistory.getAttribute('data-count') || "0");
+                const newCount = parseInt(newHistory.getAttribute('data-count') || "0");
+                
+                if (newCount > oldCount) {
+                    chatHistory.innerHTML = newHistory.innerHTML;
+                    chatHistory.setAttribute('data-count', newCount);
+                    chatHistory.scrollTop = chatHistory.scrollHeight;
+                }
+            }
+        })
+        .catch(err => console.error("Polling error", err));
+    }, 3000);
+</script>
+{% endblock %}

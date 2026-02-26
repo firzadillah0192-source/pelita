@@ -22,13 +22,16 @@
                         Access Level</th>
                     <th
                         style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
-                        Reviewer</th>
+                        {% if user.profile.language_preference == 'en' %}Reviewer{% else %}Penilai{% endif %}</th>
                     <th
                         style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
                         Last Active</th>
                     <th
+                        style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700;">
+                        {% if user.profile.language_preference == 'en' %}Status{% else %}Status{% endif %}</th>
+                    <th
                         style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700; text-align: right;">
-                        Actions</th>
+                        {% if user.profile.language_preference == 'en' %}Actions{% else %}Aksi{% endif %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -50,21 +53,21 @@
                             style="background: rgba(99, 102, 241, 0.1); color: var(--accent-primary); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
                             <span
                                 style="width: 6px; height: 6px; background: var(--accent-primary); border-radius: 50%;"></span>
-                            Administrator
+                            {% if user.profile.language_preference == 'en' %}Administrator{% else %}Administrator{% endif %}
                         </span>
                         {% elif u.profile.tier == 'L2' %}
                         <span
                             style="background: rgba(245, 158, 11, 0.1); color: var(--warning); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
                             <span
                                 style="width: 6px; height: 6px; background: var(--warning); border-radius: 50%;"></span>
-                            Reviewer
+                            {% if user.profile.language_preference == 'en' %}Reviewer{% else %}Penilai{% endif %}
                         </span>
                         {% else %}
                         <span
                             style="background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
                             <span
                                 style="width: 6px; height: 6px; background: var(--success); border-radius: 50%;"></span>
-                            Student
+                            {% if user.profile.language_preference == 'en' %}Student{% else %}Siswa{% endif %}
                         </span>
                         {% endif %}
                     </td>
@@ -79,11 +82,30 @@
                     <td style="padding: var(--space-md) var(--space-lg); color: var(--text-muted); font-size: 0.9rem;">
                         {{ u.profile.last_activity|date:"M d, H:i" }}
                     </td>
-                    <td style="padding: var(--space-md) var(--space-lg); text-align: right;">
+                    <td style="padding: var(--space-md) var(--space-lg);">
+                        {% if u.profile.is_approved %}
+                        <span style="color: var(--success); font-weight: 600;">✓ Approved</span>
+                        {% else %}
+                        <span style="color: var(--warning); font-weight: 600;">⌛ Pending</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: var(--space-md) var(--space-lg); text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
+                        {% if not u.profile.is_approved %}
+                        <a href="{% url 'core:admin_approve_user' u.id %}" class="btn btn-primary"
+                            style="padding: 0.4rem 0.8rem; font-size: 0.85rem; background: var(--success); border-color: var(--success);">
+                            {% if user.profile.language_preference == 'en' %}Approve{% else %}Setujui{% endif %}
+                        </a>
+                        {% endif %}
                         <a href="{% url 'core:admin_user_edit' u.id %}" class="btn btn-secondary"
                             style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
-                            Edit
+                            {% if user.profile.language_preference == 'en' %}Edit{% else %}Ubah{% endif %}
                         </a>
+                        <form action="{% url 'core:admin_user_delete' u.id %}" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete user {{ u.username }}? This action cannot be undone.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border-color: var(--error); color: var(--error); background: rgba(239, 68, 68, 0.1);">
+                                {% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}
+                            </button>
+                        </form>
                     </td>
                 </tr>
                 {% empty %}

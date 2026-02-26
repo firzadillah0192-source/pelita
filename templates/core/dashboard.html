@@ -12,8 +12,9 @@
 
 {% block content %}
 <div style="margin-bottom: var(--space-xl);">
-    <p style="color: var(--text-secondary);">Welcome back, {{ user.first_name|default:user.username }}. Here's your
-        mission for today.</p>
+    <p style="color: var(--text-secondary);">
+        {% if user.profile.language_preference == 'en' %}Welcome back, {{ user.first_name|default:user.username }}. Here's your mission for today.{% else %}Selamat datang kembali, {{ user.first_name|default:user.username }}. Berikut adalah misi Anda hari ini.{% endif %}
+    </p>
 </div>
 
 <!-- Stats Overview -->
@@ -23,28 +24,28 @@
         <div class="stat-value">
             {{ streak }}
         </div>
-        <div class="stat-label">Day Streak</div>
+        <div class="stat-label">{% if user.profile.language_preference == 'en' %}Day Streak{% else %}Hari Beruntun{% endif %}</div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">📈</div>
         <div class="stat-value">
             {{ daily_progress.cards_studied }}
         </div>
-        <div class="stat-label">Cards Studied Today</div>
+        <div class="stat-label">{% if user.profile.language_preference == 'en' %}Cards Studied Today{% else %}Flashcard Dipelajari Hari Ini{% endif %}</div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">🔔</div>
         <div class="stat-value">
             {{ due_cards }}
         </div>
-        <div class="stat-label">Cards Due</div>
+        <div class="stat-label">{% if user.profile.language_preference == 'en' %}Cards Due{% else %}Batas Waktu Flashcard{% endif %}</div>
     </div>
     <div class="stat-card">
         <div class="stat-icon">⚡</div>
         <div class="stat-value">
             {{ daily_progress.quizzes_taken }}
         </div>
-        <div class="stat-label">Quizzes Taken</div>
+        <div class="stat-label">{% if user.profile.language_preference == 'en' %}Quizzes Taken{% else %}Kuis Diambil{% endif %}</div>
     </div>
 </div>
 
@@ -54,7 +55,7 @@
     <!-- Recent Activity -->
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Recent Activity</h3>
+            <h3 class="card-title">{% if user.profile.language_preference == 'en' %}Recent Activity{% else %}Aktivitas Terbaru{% endif %}</h3>
         </div>
 
         <div class="activity-list">
@@ -71,14 +72,14 @@
                     </div>
                     <div style="text-align: right;">
                         <div style="font-weight: 600; color: var(--accent-primary);">{{ session.accuracy }}%</div>
-                        <div style="font-size: 0.85rem; color: var(--text-muted);">Accuracy</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Accuracy{% else %}Akurasi{% endif %}</div>
                     </div>
                 </li>
                 {% endfor %}
             </ul>
             {% else %}
             <div class="empty-state" style="padding: var(--space-lg);">
-                <p>No recent study activity.</p>
+                <p>{% if user.profile.language_preference == 'en' %}No recent study activity.{% else %}Belum ada aktivitas belajar terbaru.{% endif %}</p>
             </div>
             {% endif %}
         </div>
@@ -87,20 +88,20 @@
     <!-- Quick Actions -->
     <div class="card">
         <div class="card-header">
-            <h3 class="card-title">Quick Actions</h3>
+            <h3 class="card-title">{% if user.profile.language_preference == 'en' %}Quick Actions{% else %}Aksi Cepat{% endif %}</h3>
         </div>
 
         <div style="display: grid; gap: var(--space-md);">
             <a href="{% url 'flashcards:list' %}" class="btn btn-primary"
                 style="width: 100%; justify-content: flex-start;">
-                <span class="nav-icon">🎴</span> Study Flashcards
+                <span class="nav-icon">🎴</span> {% if user.profile.language_preference == 'en' %}Study Flashcards{% else %}Pelajari Flashcard{% endif %}
             </a>
             <a href="{% url 'quiz:list' %}" class="btn btn-secondary" style="width: 100%; justify-content: flex-start;">
-                <span class="nav-icon">📝</span> Take a Quiz
+                <span class="nav-icon">📝</span> {% if user.profile.language_preference == 'en' %}Take a Quiz{% else %}Ambil Kuis{% endif %}
             </a>
             <a href="{% url 'core:source_add' %}" class="btn btn-secondary"
                 style="width: 100%; justify-content: flex-start;">
-                <span class="nav-icon">➕</span> Add New Source
+                <span class="nav-icon">➕</span> {% if user.profile.language_preference == 'en' %}Add New Source{% else %}Tambah Sumber Baru{% endif %}
             </a>
         </div>
     </div>

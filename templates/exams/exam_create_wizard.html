@@ -3,15 +3,15 @@
 {% block content %}
 <div class="card" style="max-width:800px;margin:0 auto">
 <div class="card-header">
-<h2 class="card-title">Exam Configuration Wizard</h2>
-<p class="card-subtitle">Assign a new exam to a student.</p>
+<h2 class="card-title">{% if user.profile.language_preference == 'en' %}Exam Configuration Wizard{% else %}Panduan Konfigurasi Ujian{% endif %}</h2>
+<p class="card-subtitle">{% if user.profile.language_preference == 'en' %}Assign a new exam to a student.{% else %}Tugaskan ujian baru ke siswa.{% endif %}</p>
 </div>
 <form method="post" id="examForm" onsubmit="return validateForm()">
 {% csrf_token %}
 <div class="form-group">
-<label class="form-label">1. Select Student</label>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}1. Select Student{% else %}1. Pilih Siswa{% endif %}</label>
 <select name="student_id" class="form-input" required onchange="window.location.href='?student_id='+this.value">
-<option value="">-- Choose Student --</option>
+<option value="">{% if user.profile.language_preference == 'en' %}-- Choose Student --{% else %}-- Pilih Siswa --{% endif %}</option>
 {% for profile in students %}
 <option value="{{ profile.user.id }}"
 {% if profile.user.id == selected_student_id %}selected{% endif %}>
@@ -21,26 +21,26 @@
 </select>
 </div>
 <div class="form-group">
-<label class="form-label">2. Exam Title</label>
-<input type="text" name="title" class="form-input" placeholder="e.g. Mid-Term Review" required>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}2. Exam Title{% else %}2. Judul Ujian{% endif %}</label>
+<input type="text" name="title" class="form-input" placeholder="{% if user.profile.language_preference == 'en' %}e.g. Mid-Term Review{% else %}msl. Ujian Tengah Semester{% endif %}" required>
 </div>
 <div class="form-group">
-<label class="form-label">3. Total Questions</label>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}3. Total Questions{% else %}3. Total Pertanyaan{% endif %}</label>
 <input type="number" name="total_questions" class="form-input" value="10" min="1" max="50">
 </div>
 <div class="form-group">
-<label class="form-label">Time Limit (Minutes)</label>
-<p style="font-size:.85rem;color:gray;margin-bottom:4px">Set to 0 for no time limit.</p>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}Time Limit (Minutes){% else %}Batas Waktu (Menit){% endif %}</label>
+<p style="font-size:.85rem;color:gray;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}Set to 0 for no time limit.{% else %}Atur ke 0 agar tidak ada batas waktu.{% endif %}</p>
 <input type="number" name="time_limit_minutes" class="form-input" value="0" min="0" max="180">
 </div>
 <div class="form-group">
-<label class="form-label">Passing Score (%)</label>
-<p style="font-size:.85rem;color:gray;margin-bottom:4px">Minimum score to pass. Default: 60%.</p>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}Passing Score (%){% else %}Nilai Kelulusan (%){% endif %}</label>
+<p style="font-size:.85rem;color:gray;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}Minimum score to pass. Default: 60%.{% else %}Nilai minimum untuk lulus. Bawaan: 60%.{% endif %}</p>
 <input type="number" name="passing_score" class="form-input" value="60" min="0" max="100" step="5">
 </div>
 <div class="form-group">
-<label class="form-label">4. Select Content Sources</label>
-<p style="font-size:.85rem;color:gray;margin-bottom:4px">Select sources and set weight. Weights must total 100%.</p>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}4. Select Content Sources{% else %}4. Pilih Sumber Konten{% endif %}</label>
+<p style="font-size:.85rem;color:gray;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}Select sources and set weight. Weights must total 100%.{% else %}Pilih sumber dan atur bobot. Total bobot harus 100%.{% endif %}</p>
 <div id="sourceList" style="display:flex;flex-direction:column;gap:10px;max-height:300px;overflow-y:auto;padding:10px;border:1px solid #e5e7eb;border-radius:8px">
 {% for source in sources %}
 <div class="source-item" style="display:flex;align-items:center;gap:10px;padding:8px;background:#f3f4f6;border-radius:6px">
@@ -58,7 +58,7 @@ onchange="handleSourceToggle(this)">
 <div class="weight-control"
 id="weight_div_{{ source.id }}"
 style="display:none;align-items:center;gap:5px">
-<span style="font-size:.8rem">Weight:</span>
+<span style="font-size:.8rem">{% if user.profile.language_preference == 'en' %}Weight:{% else %}Bobot:{% endif %}</span>
 <input type="number" name="weights"
 class="form-input weight-input"
 style="width:70px;padding:4px"
@@ -70,45 +70,45 @@ onchange="updateWeightTotal()">
 </div>
 {% empty %}
 <div style="padding:20px;text-align:center;color:gray">
-<p>No content sources available.</p>
+<p>{% if user.profile.language_preference == 'en' %}No content sources available.{% else %}Belum ada sumber konten yang tersedia.{% endif %}</p>
 </div>
 {% endfor %}
 </div>
 <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">
-<button type="button" class="btn btn-ghost" style="font-size:.85rem;padding:4px 12px" onclick="autoDistributeWeights()">Auto-distribute Weights</button>
-<div style="font-weight:600;font-size:.9rem">Weight Total: <span id="weight_total" style="color:#ef4444">0</span>%</div>
+<button type="button" class="btn btn-ghost" style="font-size:.85rem;padding:4px 12px" onclick="autoDistributeWeights()">{% if user.profile.language_preference == 'en' %}Auto-distribute Weights{% else %}Distribusi Bobot Otomatis{% endif %}</button>
+<div style="font-weight:600;font-size:.9rem">{% if user.profile.language_preference == 'en' %}Weight Total:{% else %}Total Bobot:{% endif %} <span id="weight_total" style="color:#ef4444">0</span>%</div>
 </div>
 </div>
 <div class="form-group">
-<label class="form-label">5. Difficulty Level</label>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}5. Difficulty Level{% else %}5. Tingkat Kesulitan{% endif %}</label>
 <select name="difficulty" class="form-input">
-<option value="easy">Easy</option>
-<option value="medium" selected>Medium</option>
-<option value="hard">Hard</option>
+<option value="easy">{% if user.profile.language_preference == 'en' %}Easy{% else %}Mudah{% endif %}</option>
+<option value="medium" selected>{% if user.profile.language_preference == 'en' %}Medium{% else %}Sedang{% endif %}</option>
+<option value="hard">{% if user.profile.language_preference == 'en' %}Hard{% else %}Sulit{% endif %}</option>
 </select>
 </div>
 <div class="form-group">
-<label class="form-label">6. Question Type Distribution (%)</label>
-<p style="font-size:.85rem;color:gray;margin-bottom:10px">Must sum to 100%.</p>
+<label class="form-label">{% if user.profile.language_preference == 'en' %}6. Question Type Distribution (%){% else %}6. Distribusi Tipe Pertanyaan (%){% endif %}</label>
+<p style="font-size:.85rem;color:gray;margin-bottom:10px">{% if user.profile.language_preference == 'en' %}Must sum to 100%.{% else %}Total harus bernilai 100%.{% endif %}</p>
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
 <div>
-<label style="font-size:.85rem;display:block;margin-bottom:4px">Multiple Choice</label>
+<label style="font-size:.85rem;display:block;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}Multiple Choice{% else %}Pilihan Ganda{% endif %}</label>
 <input type="number" name="pct_mc" class="form-input dist-input" value="50" min="0" max="100" onchange="updateDistTotal()">
 </div>
 <div>
-<label style="font-size:.85rem;display:block;margin-bottom:4px">True/False</label>
+<label style="font-size:.85rem;display:block;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}True/False{% else %}Benar/Salah{% endif %}</label>
 <input type="number" name="pct_tf" class="form-input dist-input" value="30" min="0" max="100" onchange="updateDistTotal()">
 </div>
 <div>
-<label style="font-size:.85rem;display:block;margin-bottom:4px">Essay</label>
+<label style="font-size:.85rem;display:block;margin-bottom:4px">{% if user.profile.language_preference == 'en' %}Essay{% else %}Esai{% endif %}</label>
 <input type="number" name="pct_essay" class="form-input dist-input" value="20" min="0" max="100" onchange="updateDistTotal()">
 </div>
 </div>
-<div style="margin-top:5px;text-align:right;font-weight:600;font-size:.9rem">Total: <span id="dist_total">100</span>%</div>
+<div style="margin-top:5px;text-align:right;font-weight:600;font-size:.9rem">{% if user.profile.language_preference == 'en' %}Total:{% else %}Total:{% endif %} <span id="dist_total">100</span>%</div>
 </div>
 <div style="margin-top:20px;display:flex;justify-content:flex-end;gap:10px">
-<a href="{% url 'exams:list' %}" class="btn btn-ghost">Cancel</a>
-<button type="submit" class="btn btn-primary" id="submitBtn">Generate Exam</button>
+<a href="{% url 'exams:list' %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
+<button type="submit" class="btn btn-primary" id="submitBtn">{% if user.profile.language_preference == 'en' %}Generate Exam{% else %}Hasilkan Ujian{% endif %}</button>
 </div>
 </form>
 </div>
@@ -121,7 +121,7 @@ updateWeightTotal();
 }
 function autoDistributeWeights(){
 var cbs=document.querySelectorAll('.source-checkbox:checked');
-if(cbs.length===0){alert('Select at least one source first.');return}
+if(cbs.length===0){alert("{% if user.profile.language_preference == 'en' %}Select at least one source first.{% else %}Pilih setidaknya satu sumber terlebih dahulu.{% endif %}");return}
 var per=Math.floor(100/cbs.length);
 var rem=100-(per*cbs.length);
 cbs.forEach(function(cb,i){
@@ -151,19 +151,19 @@ sp.style.color=(t===100)?'#10b981':'#ef4444';
 }
 function validateForm(){
 var cbs=document.querySelectorAll('.source-checkbox:checked');
-if(cbs.length===0){alert('Select at least one content source.');return false}
+if(cbs.length===0){alert("{% if user.profile.language_preference == 'en' %}Select at least one content source.{% else %}Pilih setidaknya satu sumber konten.{% endif %}");return false}
 var wt=0,empty=false;
 cbs.forEach(function(cb){
 var wi=document.querySelector('#weight_div_'+cb.value+' input');
 if(!wi.value)empty=true;
 wt+=parseInt(wi.value||0);
 });
-if(empty){alert('Set a weight for all selected sources.');return false}
-if(wt!==100){alert('Source weights must total 100%. Currently: '+wt+'%');return false}
+if(empty){alert("{% if user.profile.language_preference == 'en' %}Set a weight for all selected sources.{% else %}Atur bobot untuk semua sumber yang dipilih.{% endif %}");return false}
+if(wt!==100){alert("{% if user.profile.language_preference == 'en' %}Source weights must total 100%. Currently: {% else %}Total bobot sumber harus 100%. Saat ini: {% endif %}"+wt+"%");return false}
 var dins=document.querySelectorAll('.dist-input');
 var dt=0;
 dins.forEach(function(i){dt+=parseInt(i.value||0)});
-if(dt!==100){alert('Question type distribution must total 100%. Currently: '+dt+'%');return false}
+if(dt!==100){alert("{% if user.profile.language_preference == 'en' %}Question type distribution must total 100%. Currently: {% else %}Distribusi tipe pertanyaan harus berjumlah 100%. Saat ini: {% endif %}"+dt+"%");return false}
 return true;
 }
 updateDistTotal();

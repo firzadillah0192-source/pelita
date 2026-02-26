@@ -5,34 +5,42 @@
 {% block content %}
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <div class="card-header">
-        <h3 class="card-title">Generate from {{ source.name }}</h3>
+        <h3 class="card-title">{% if user.profile.language_preference == 'en' %}Generate from{% else %}Buat dari{% endif %} {{ source.name }}</h3>
     </div>
 
     <form method="post" onsubmit="showLoading(this)">
         {% csrf_token %}
 
         <div class="form-group">
-            <label class="form-label">New Deck Name</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}New Deck Name{% else %}Nama Dek Baru{% endif %}</label>
             <input type="text" name="deck_name" class="form-input" value="{{ source.name }} Flashcards" required>
         </div>
 
         <div class="form-group">
-            <label class="form-label">Number of Cards</label>
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Number of Cards{% else %}Jumlah Kartu{% endif %}</label>
             <input type="number" name="num_cards" class="form-input" value="10" min="5" max="20" required>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
-                Recommended: 10-15 cards per generation for best quality using Gemini.
+                {% if user.profile.language_preference == 'en' %}Recommended: 10-15 cards per generation for best quality using Gemini.{% else %}Disarankan: 10-15 kartu per generasi untuk kualitas terbaik menggunakan Gemini.{% endif %}
             </p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Language{% else %}Bahasa{% endif %}</label>
+            <select name="language" class="form-input">
+                <option value="Indonesian" selected>Bahasa Indonesia</option>
+                <option value="English">English</option>
+            </select>
         </div>
 
         <div class="alert alert-info">
             <span style="font-size: 1.2rem; margin-right: 8px;">🤖</span>
-            AI will analyze the content and generate Q&A pairs suitable for spaced repetition.
+            {% if user.profile.language_preference == 'en' %}AI will analyze the content and generate Q&A pairs suitable for spaced repetition.{% else %}AI akan menganalisis konten dan menghasilkan pasangan Tanya-Jawab yang cocok untuk pengulangan berjarak.{% endif %}
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
-            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-ghost">Cancel</a>
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
             <button type="submit" class="btn btn-primary">
-                Generate Cards
+                {% if user.profile.language_preference == 'en' %}Generate Cards{% else %}Buat Kartu{% endif %}
             </button>
         </div>
     </form>
@@ -40,9 +48,10 @@
 
 <script>
     function showLoading(form) {
+        showAILoading();
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true;
-        btn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> Generating...';
+        btn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div> {% if user.profile.language_preference == "en" %}Generating...{% else %}Sedang Memproses...{% endif %}';
     }
 </script>
 {% endblock %}

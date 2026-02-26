@@ -22,7 +22,7 @@
                 onmouseover="this.style.borderColor='var(--accent-primary)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(99, 102, 241, 0.1)';"
                 onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
                 <div style="font-size: 4rem; margin-bottom: var(--space-lg);">📖</div>
-                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Student</h2>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">{% if user.profile.language_preference == 'en' %}Student{% else %}Siswa{% endif %}</h2>
                 <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
                     Access your flashcards, generate quizzes, and complete assigned exams to sharpen your knowledge.
                 </p>
@@ -40,7 +40,7 @@
                 onmouseover="this.style.borderColor='var(--success)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(16, 185, 129, 0.1)';"
                 onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
                 <div style="font-size: 4rem; margin-bottom: var(--space-lg);">👨‍🏫</div>
-                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Reviewer</h2>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">{% if user.profile.language_preference == 'en' %}Reviewer{% else %}Penilai{% endif %}</h2>
                 <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
                     Monitor your assigned students, create personalized exams, and provide feedback on their progress.
                 </p>
@@ -61,7 +61,7 @@
                 onmouseover="this.style.borderColor='var(--accent-secondary)'; this.style.transform='translateY(-8px)'; this.style.boxShadow='0 20px 40px rgba(139, 92, 246, 0.1)';"
                 onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)'; this.style.boxShadow='var(--shadow-md)';">
                 <div style="font-size: 4rem; margin-bottom: var(--space-lg);">🛠️</div>
-                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">Administrator</h2>
+                <h2 style="font-size: 1.6rem; font-weight: 700; margin-bottom: var(--space-md);">{% if user.profile.language_preference == 'en' %}Administrator{% else %}Administrator{% endif %}</h2>
                 <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.6; flex-grow: 1;">
                     Manage the entire platform, user access, and oversee all student performance and content sources.
                 </p>

@@ -22,7 +22,7 @@
     <div id="controls-area" style="margin-top: var(--space-xl); min-height: 80px;">
         <!-- Show Answer Button -->
         <button id="btn-show-answer" class="btn btn-primary btn-lg w-full" onclick="showAnswer()">
-            Show Answer <span style="opacity: 0.7; font-size: 0.8em; margin-left: 8px;">(Space)</span>
+            {% if user.profile.language_preference == 'en' %}Show Answer{% else %}Lihat Jawaban{% endif %} <span style="opacity: 0.7; font-size: 0.8em; margin-left: 8px;">(Space)</span>
         </button>
 
         <!-- Rating Buttons (Hidden initially) -->
@@ -32,7 +32,7 @@
                 <div class="interval">&lt; 1m</div>
             </button>
             <button class="rating-btn hard" onclick="rateCard(1)">
-                <div class="label">Hard</div>
+                <div class="label">{% if user.profile.language_preference == 'en' %}Hard{% else %}Sulit{% endif %}</div>
                 <div class="interval">2d</div>
             </button>
             <button class="rating-btn good" onclick="rateCard(2)">
@@ -40,7 +40,7 @@
                 <div class="interval">4d</div>
             </button>
             <button class="rating-btn easy" onclick="rateCard(3)">
-                <div class="label">Easy</div>
+                <div class="label">{% if user.profile.language_preference == 'en' %}Easy{% else %}Mudah{% endif %}</div>
                 <div class="interval">7d</div>
             </button>
         </div>
@@ -193,10 +193,18 @@
         cardArea.style.opacity = '0.5';
 
         try {
-            await apiRequest(`/flashcards/card/${card.id}/review/`, 'POST', {
-                quality: quality,
-                response_time: responseTime
+            const response = await fetch(`/flashcards/card/${card.id}/review/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    quality: quality,
+                    response_time: responseTime
+                })
             });
+            const result = await response.json();
 
             currentIndex++;
             cardArea.style.opacity = '1';

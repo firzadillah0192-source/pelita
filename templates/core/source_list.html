@@ -1,16 +1,16 @@
 {% extends 'base.html' %}
 
-{% block page_title %}My Knowledge Sources{% endblock %}
+{% block page_title %}{% if user.profile.language_preference == 'en' %}My Knowledge Sources{% else %}Sumber Pengetahuanku{% endif %}{% endblock %}
 
 {% block content %}
 <div class="header-action"
     style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
     <div>
-        <h2 class="section-title">My Sources</h2>
+        <h2 class="section-title">{% if user.profile.language_preference == 'en' %}My Sources{% else %}Sumber Belajarku{% endif %}</h2>
         <p class="section-subtitle">Manage your study materials and references.</p>
     </div>
     <a href="{% url 'core:source_add' %}" class="btn btn-primary">
-        <span>+ Add New Source</span>
+        <span>+ {% if user.profile.language_preference == 'en' %}Add New Source{% else %}Tambah Sumber Baru{% endif %}</span>
     </a>
 </div>
 
@@ -30,9 +30,9 @@
                 added {{ source.created_at|date:"M d, Y" }}
             </p>
             <div style="display: flex; gap: 5px;">
-                <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-sm btn-outline">View</a>
+                <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-sm btn-outline">{% if user.profile.language_preference == 'en' %}View{% else %}Lihat{% endif %}</a>
                 {% if source.source_type == 'notion' or source.source_type == 'url' %}
-                <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-sm btn-ghost">Sync</a>
+                <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-sm btn-ghost">{% if user.profile.language_preference == 'en' %}Sync{% else %}Sinkron{% endif %}</a>
                 {% endif %}
             </div>
         </div>
@@ -46,9 +46,8 @@
     </div>
     {% empty %}
     <div class="card" style="grid-column: 1/-1; text-align: center; padding: var(--space-xl);">
-        <p style="color: var(--text-muted);">No sources added yet.</p>
-        <a href="{% url 'core:source_add' %}" class="btn btn-primary" style="margin-top: var(--space-md);">Add Your
-            First Source</a>
+        <p style="color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}No sources added yet.{% else %}Belum ada sumber.{% endif %}</p>
+        <a href="{% url 'core:source_add' %}" class="btn btn-primary" style="margin-top: var(--space-md);">{% if user.profile.language_preference == 'en' %}Add Your First Source{% else %}Tambah Sumber Pertamamu{% endif %}</a>
     </div>
     {% endfor %}
 </div>

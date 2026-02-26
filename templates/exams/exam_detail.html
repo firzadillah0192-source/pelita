@@ -30,7 +30,7 @@ by {{ exam.creator.username }}
 </div>
 </div>
 <div style="text-align:center">
-<div style="font-size:.8rem;color:gray">Result</div>
+<div style="font-size:.8rem;color:gray">{% if user.profile.language_preference == 'en' %}Result{% else %}Hasil{% endif %}</div>
 <div id="rv" style="font-size:1.4rem;font-weight:700">
 {% if exam.status == 'graded' %}
 {% if exam.is_passed %}PASSED{% else %}FAILED{% endif %}
@@ -40,7 +40,7 @@ by {{ exam.creator.username }}
 </div>
 </div>
 <div style="text-align:center">
-<div style="font-size:.8rem;color:gray">Questions</div>
+<div style="font-size:.8rem;color:gray">{% if user.profile.language_preference == 'en' %}Questions{% else %}Pertanyaan{% endif %}</div>
 <div style="font-size:1.4rem;font-weight:700">
 {{ exam.questions.count }}
 </div>
@@ -51,7 +51,7 @@ by {{ exam.creator.username }}
 {% if exam.status == 'completed' or exam.status == 'graded' %}
 <div class="card">
 <div class="card-header">
-<h3 class="card-title">Review Answers</h3>
+<h3 class="card-title">{% if user.profile.language_preference == 'en' %}Review Answers{% else %}Tinjau Jawaban{% endif %}</h3>
 </div>
 {% for question in exam.questions.all %}
 <div style="padding:20px;border-bottom:1px solid #eee">
