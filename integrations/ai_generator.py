@@ -127,7 +127,7 @@ RULES:
 5. Include brief explanation for each answer
 6. Include brief analysis ("analysis") on why this answer is correct or why the concept it tests is important.
 7. Include a "reference_url" if the material implies a specific learning link or documentation. Otherwise, leave it empty or provide a very general reputable search URL for the topic.
-8. If the material contains markdown images (e.g. `![Image](https://...)`) relevant to a question, include the URL in the "image_url" field. Otherwise, leave it empty.
+8. If the material contains markdown images (e.g. `![Image](https://...)`), ONLY include the URL in the "image_url" field if the image's immediate surrounding text EXACTLY matches the specific topic of the question. DO NOT mix up images from different sections (e.g. do not put an Administrator dashboard image on a License dashboard question). If unsure, leave it empty.
 9. Vary the topics covered
 10. The output items (question, options, explanation, analysis, reference_url, image_url) MUST be in the following language: {language.upper()}
 
