@@ -19,7 +19,19 @@
 
             <div class="form-group">
                 <label for="title" class="form-label">Deck Title</label>
-                <input type="text" id="title" name="title" class="form-input" value="{{ deck.title }}" required>
+                <input type="text" id="title" name="title" class="form-input" value="{{ deck.name }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="folder" class="form-label">{% if user.profile.language_preference == 'en' %}Folder{% else %}Folder{% endif %} (Optional)</label>
+                <select id="folder" name="folder" class="form-input">
+                    <option value="">{% if user.profile.language_preference == 'en' %}-- Unfiled --{% else %}-- Tanpa Folder --{% endif %}</option>
+                    {% for folder in folders %}
+                    <option value="{{ folder.pk }}" {% if deck.folder_id == folder.pk %}selected{% endif %}>
+                        {{ folder.icon }} {{ folder.name }}
+                    </option>
+                    {% endfor %}
+                </select>
             </div>
 
             <div class="form-group">

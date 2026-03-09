@@ -1,127 +1,376 @@
 ﻿{% extends 'base.html' %}
 
-{% block page_title %}{% if user.profile.language_preference == 'en' %}Quizzes{% else %}Daftar Kuis{% endif %}{% endblock %}
+{% block page_title %}
+{% if selected_user %}
+{{ selected_user.username }}'s Quizzes
+{% elif selected_folder and selected_folder != 'unfiled' %}
+{{ selected_folder.icon }} {{ selected_folder.name }}
+{% elif selected_folder == 'unfiled' %}
+{% if user.profile.language_preference == 'en' %}Unfiled Quizzes{% else %}Kuis Tanpa Folder{% endif %}
+{% else %}
+{% if user.profile.language_preference == 'en' %}Quizzes{% else %}Daftar Kuis{% endif %}
+{% endif %}
+{% endblock %}
 
 {% block top_actions %}
-<a href="{% url 'quiz:generate' %}" class="btn btn-primary">
-    <span>+ {% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis Baru{% endif %}</span>
+{% if not user_grouped_quizzes %}
+<div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+    <a href="{% url 'core:folder_create' %}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>📁</span>
+        <span>{% if user.profile.language_preference == 'en' %}New Folder{% else %}Folder Baru{% endif %}</span>
+    </a>
+    <a href="{% url 'quiz:generate' %}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>+</span>
+        <span>{% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis Baru{% endif %}</span>
+    </a>
+</div>
+{% endif %}
+
+{% if selected_folder or selected_user %}
+<a href="{% if selected_user %}{% url 'quiz:list' %}{% else %}{% url 'quiz:list' %}{% if selected_user %}?user_id={{ selected_user.id }}{% endif %}{% endif %}" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px;">
+    <span>←</span>
+    <span>{% if user.profile.language_preference == 'en' %}Back{% else %}Kembali{% endif %}</span>
 </a>
+{% endif %}
 {% endblock %}
 
 {% block content %}
-{% if quizzes %}
-<div class="grid" id="quiz-list"
-    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
-    {% for quiz in quizzes %}
-    <div class="card quiz-card" data-id="{{ quiz.pk }}" style="position: relative;">
-        <!-- Drag Handle -->
-        <div class="drag-handle"
-            style="position: absolute; top: 10px; right: 10px; opacity: 0.3; cursor: grab; z-index: 10;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                <path
-                    d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
-            </svg>
-        </div>
 
-        <div class="card-header">
-            <div>
-                <h3 class="card-title">{{ quiz.title }}</h3>
-                <div style="font-size: 0.8em; margin-top: 4px;">
-                    <span style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px;">
-                        {{ quiz.difficulty|title }}
-                    </span>
-                    <span style="color: var(--text-muted); margin-left: 8px;">
-                        {{ quiz.total_questions }} {% if user.profile.language_preference == 'en' %}Questions{% else %}Pertanyaan{% endif %}
-                    </span>
-                </div>
-            </div>
-        </div>
+{% if user_grouped_quizzes %}
+<!-- STAFF VIEW: List of Users who have quizzes -->
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">{% if user.profile.language_preference == 'en' %}Select a student to view their generated quizzes.{% else %}Pilih siswa untuk melihat kuis yang mereka buat.{% endif %}</p>
+</div>
 
-        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: var(--space-md); min-height: 40px;">
-            {{ quiz.description|truncatechars:100|default:"No description" }}
-        </p>
-
-        {% if is_staff_view %}
-        <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">User:</span>
-            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ quiz.user.username }}</span>
+<div class="grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-lg);">
+    {% for u in user_grouped_quizzes %}
+    <div class="card"
+        style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-xl); transition: transform var(--transition-fast);">
+        <div
+            style="width: 64px; height: 64px; border-radius: 50%; background: var(--accent-glow); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin-bottom: var(--space-md);">
+            {{ u.username|slice:":1"|upper }}
         </div>
-        {% endif %}
-
-        <div style="display: flex; gap: var(--space-sm);">
-            <a href="{% url 'quiz:start' quiz.pk %}" class="btn btn-primary" style="flex: 1;">{% if user.profile.language_preference == 'en' %}Start{% else %}Mulai{% endif %}</a>
-            <a href="{% url 'quiz:edit' quiz.pk %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Edit{% else %}Ubah{% endif %}</a>
-            <a href="{% url 'quiz:delete' quiz.pk %}" class="btn btn-ghost" style="color: var(--error);"
-                onclick="return confirm('Delete this quiz?');">{% if user.profile.language_preference == 'en' %}Delete{% else %}Hapus{% endif %}</a>
+        <h3 style="font-size: 1.2rem; font-weight: 600; margin-bottom: 4px;">{{ u.username }}</h3>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-lg);">
+            {{ u.quiz_count }} Quiz{{ u.quiz_count|pluralize:"zes" }}
         </div>
+        <a href="?user_id={{ u.id }}" class="btn btn-secondary" style="width: 100%;">{% if user.profile.language_preference == 'en' %}View Quizzes{% else %}Lihat Kuis{% endif %}</a>
     </div>
     {% endfor %}
 </div>
 
+{% elif quizzes is not None %}
+<!-- INSIDE A FOLDER or UNFILED VIEW: Show quiz cards -->
+{% if selected_folder and selected_folder != 'unfiled' %}
+<div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: var(--space-md);">
+    <div style="
+        width: 48px; height: 48px; border-radius: var(--radius-md);
+        background: {{ selected_folder.color }}18;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem;
+    ">{{ selected_folder.icon }}</div>
+    <div>
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin: 0;">{{ selected_folder.name }}</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">{{ quizzes|length }} quiz{{ quizzes|length|pluralize:"zes" }}</p>
+    </div>
+    <div style="margin-left: auto; display: flex; gap: var(--space-sm);">
+        <a href="{% url 'core:folder_edit' selected_folder.pk %}" class="btn btn-ghost" title="Edit Folder" style="font-size: 0.85rem;">✏️</a>
+        <a href="{% url 'core:folder_delete' selected_folder.pk %}" class="btn btn-ghost" title="Delete Folder" 
+           style="font-size: 0.85rem; color: var(--danger);"
+           onclick="return confirm('Delete this folder? Quizzes inside will be moved to unfiled.')">🗑️</a>
+    </div>
+</div>
+{% endif %}
+
+{% if quizzes %}
+<div class="grid" id="quizzes-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for quiz in quizzes %}
+    {% if not selected_user %}
+    {% include 'quiz/includes/quiz_card.html' with quiz=quiz is_draggable=True %}
+    {% else %}
+    {% include 'quiz/includes/quiz_card.html' with quiz=quiz is_draggable=False %}
+    {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="padding: var(--space-xl);">
+    <div class="empty-state-icon">📝</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Quizzes Here{% else %}Belum Ada Kuis{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg); color: var(--text-muted);">
+        {% if user.profile.language_preference == 'en' %}Create a quiz in this folder to get started.{% else %}Buat kuis di folder ini untuk memulai.{% endif %}
+    </p>
+    <a href="{% url 'quiz:generate' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis{% endif %}</a>
+</div>
+{% endif %}
+
+{% if not selected_user %}
 <!-- SortableJS -->
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var el = document.getElementById('quiz-list');
+        var el = document.getElementById('quizzes-grid');
         if (el) {
             var sortable = Sortable.create(el, {
                 animation: 150,
                 ghostClass: 'sortable-ghost',
-                handle: '.drag-handle, .quiz-card',
+                handle: '.drag-handle',
                 onEnd: function (evt) {
-                    var newOrder = sortable.toArray(); // Returns array of data-id
-
-                    // Send new order to backend
+                    var newOrder = sortable.toArray();
                     fetch("{% url 'quiz:reorder' %}", {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRFToken': '{{ csrf_token }}'
                         },
-                        body: JSON.stringify({
-                            order: newOrder
-                        })
+                        body: JSON.stringify({ order: newOrder })
                     })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                console.log('Order updated');
-                            } else {
-                                console.error('Error updating order:', data.error);
-                                alert('Failed to save new order.');
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error:', error);
-                        });
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) console.error('Error updating order:', data.error);
+                    });
                 }
             });
         }
     });
 </script>
+{% endif %}
 
-<style>
-    .sortable-ghost {
-        opacity: 0.4;
-        background-color: #f0f0f0;
-        border: 2px dashed #ccc;
+{% elif folders is not None %}
+<!-- FOLDER VIEW: Show folders + unfiled quizzes -->
+
+{% if folders %}
+<div class="grid" id="folders-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-xl);">
+    {% for folder in folders %}
+    <a href="?folder={{ folder.pk }}{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" 
+       class="card folder-card folder-drop-zone" 
+       data-folder-id="{{ folder.pk }}"
+       style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); transition: all 0.2s ease; border-left: 4px solid {{ folder.color }}; cursor: pointer;">
+        <div style="
+            width: 48px; height: 48px; border-radius: var(--radius-md);
+            background: {{ folder.color }}18;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        ">{{ folder.icon }}</div>
+        <div style="flex: 1; min-width: 0;">
+            <h3 style="font-size: 1.05rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ folder.name }}
+            </h3>
+            <div class="folder-count" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                {{ folder.quizzes.count }} quiz{{ folder.quizzes.count|pluralize:"zes" }}
+            </div>
+        </div>
+        <div style="color: var(--text-muted); font-size: 1.2rem;">→</div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if unfiled_quizzes %}
+<div style="margin-bottom: var(--space-md); display: flex; align-items: center; justify-content: space-between;">
+    <h3 style="font-size: 1rem; font-weight: 600; color: var(--text-secondary); margin: 0;">
+        {% if folders %}
+        {% if user.profile.language_preference == 'en' %}Unfiled Quizzes{% else %}Kuis Tanpa Folder{% endif %}
+        <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 6px;">
+            {% if user.profile.language_preference == 'en' %}— drag onto a folder to organize{% else %}— drag ke folder untuk mengelompokkan{% endif %}
+        </span>
+        {% endif %}
+    </h3>
+    {% if unfiled_quizzes|length > 8 and folders %}
+    <a href="?folder=unfiled{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" class="btn btn-ghost" style="font-size: 0.85rem;">
+        {% if user.profile.language_preference == 'en' %}View All{% else %}Lihat Semua{% endif %} →
+    </a>
+    {% endif %}
+</div>
+
+<div class="grid" id="quizzes-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for quiz in unfiled_quizzes %}
+    {% if not selected_user %}
+    {% include 'quiz/includes/quiz_card.html' with quiz=quiz is_draggable=True in_folders_view=folders|length %}
+    {% else %}
+    {% include 'quiz/includes/quiz_card.html' with quiz=quiz is_draggable=False in_folders_view=folders|length %}
+    {% endif %}
+    {% endfor %}
+</div>
+
+{% if not selected_user %}
+<!-- Drag & Drop + Menu Script -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    // === SORTABLEJS ===
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('quizzes-grid');
+        if (el) {
+            var sortable = Sortable.create(el, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle',
+                delay: 200,
+                delayOnTouchOnly: true,
+            });
+        }
+    });
+
+    // === NATIVE DRAG & DROP FOR FOLDERS ===
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.quiz-card[draggable]').forEach(card => {
+            card.addEventListener('dragstart', function(e) {
+                if(e.target.closest('.source-menu-wrapper')) {
+                    e.preventDefault();
+                    return;
+                }
+                const itemId = this.dataset.id || this.getAttribute('data-id');
+                e.dataTransfer.setData('text/plain', itemId); // fallback
+                e.dataTransfer.setData('item-id', itemId);
+                window._draggedItemId = itemId; // foolproof fallback
+                e.dataTransfer.effectAllowed = 'move';
+                this.classList.add('dragging');
+                
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.add('drop-ready');
+                });
+            });
+            
+            card.addEventListener('dragend', function(e) {
+                this.classList.remove('dragging');
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.remove('drop-ready', 'drop-hover');
+                });
+            });
+        });
+        
+        document.querySelectorAll('.folder-drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                this.classList.add('drop-hover');
+            });
+            
+            zone.addEventListener('dragleave', function(e) {
+                if (!this.contains(e.relatedTarget)) {
+                    this.classList.remove('drop-hover');
+                }
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.classList.remove('drop-hover');
+                
+                let quizId = e.dataTransfer.getData('item-id') || window._draggedItemId;
+                if (!quizId) quizId = e.dataTransfer.getData('text/plain'); // absolute fallback
+                
+                const folderId = this.dataset.folderId;
+                
+                if (quizId && folderId && !isNaN(quizId)) {
+                    doMoveToFolder(quizId, folderId);
+                }
+            });
+        });
+    });
+
+    // === MOVE TO FOLDER LOGIC ===
+    function doMoveToFolder(quizId, folderId) {
+        const csrfToken = '{{ csrf_token }}';
+        const moveUrl = '{% url "quiz:quiz_move_folder" %}';
+        
+        fetch(moveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ quiz_id: quizId, folder_id: folderId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                const card = document.querySelector(`.quiz-card[data-id="${quizId}"]`);
+                if (card) {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.transform = 'scale(0.8)';
+                    card.style.opacity = '0';
+                    setTimeout(() => {
+                        card.remove();
+                        const folderEl = document.querySelector(`.folder-drop-zone[data-folder-id="${folderId}"]`);
+                        if (folderEl) {
+                            const countEl = folderEl.querySelector('.folder-count');
+                            if (countEl) {
+                                const txt = countEl.textContent.trim();
+                                const num = parseInt(txt) || 0;
+                                const newNum = num + 1;
+                                countEl.textContent = newNum + ' quiz' + (newNum !== 1 ? 'zes' : '');
+                                
+                                folderEl.style.transform = 'scale(1.03)';
+                                setTimeout(() => folderEl.style.transform = '', 150);
+                            }
+                        }
+                    }, 300);
+                }
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            console.error('Move failed:', err);
+            alert('Failed to move quiz');
+        });
     }
 
-    .quiz-card {
-        transition: transform 0.2s, box-shadow 0.2s;
+    // === KEBAB MENU LOGIC ===
+    function toggleSourceMenu(e, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        document.querySelectorAll('.source-menu-dropdown').forEach(d => {
+            if (d !== btn.nextElementSibling) d.style.display = 'none';
+        });
+        
+        const dropdown = btn.nextElementSibling;
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
     }
 
-    .quiz-card:hover .drag-handle {
-        opacity: 1 !important;
+    function moveToFolder(e, quizId, folderId, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.closest('.source-menu-dropdown').style.display = 'none';
+        doMoveToFolder(quizId, folderId);
     }
-</style>
-{% else %}
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.source-menu-wrapper')) {
+            document.querySelectorAll('.source-menu-dropdown').forEach(d => d.style.display = 'none');
+        }
+    });
+
+</script>
+{% endif %}
+
+{% elif not folders and not unfiled_quizzes %}
 <div class="empty-state">
     <div class="empty-state-icon">📝</div>
     <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Quizzes Yet{% else %}Belum Ada Kuis{% endif %}</h3>
-    <p style="margin-bottom: var(--space-lg);">Generate a quiz from your learning sources to test your knowledge.</p>
-    <div style="display: flex; gap: var(--space-md); justify-content: center;">
-        <a href="{% url 'quiz:generate' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Generate from Source{% else %}Buat dari Sumber{% endif %}</a>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Create a folder or generate a quiz to start testing yourself.{% else %}Buat folder atau buat kuis untuk mulai mengetes diri Anda.{% endif %}</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'core:folder_create' %}" class="btn btn-secondary">📁 {% if user.profile.language_preference == 'en' %}Create Folder{% else %}Buat Folder{% endif %}</a>
+        <a href="{% url 'quiz:generate' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis{% endif %}</a>
+    </div>
+</div>
+{% elif not unfiled_quizzes %}
+<!-- Only folders exist, no unfiled quizzes — show nothing extra -->
+{% endif %}
+
+{% else %}
+<!-- Fallback empty state -->
+<div class="empty-state">
+    <div class="empty-state-icon">📝</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Quizzes Yet{% else %}Belum Ada Kuis{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Generate a quiz from your learning sources to test your knowledge.{% else %}Buat kuis dari sumber belajar Anda untuk mengetes pengetahuan Anda.{% endif %}</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'quiz:generate' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Generate Quiz{% else %}Buat Kuis{% endif %}</a>
     </div>
 </div>
 {% endif %}
@@ -149,7 +398,7 @@
                     <div style="font-size: 0.85rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Score{% else %}Skor{% endif %}</div>
                     <a href="{% url 'quiz:attempt_delete' attempt.pk %}"
                         onclick="return confirm('Delete this history item?')"
-                        style="font-size: 0.8rem; color: var(--error); text-decoration: none; margin-top: 4px;">
+                        style="font-size: 0.8rem; color: var(--danger); text-decoration: none; margin-top: 4px;">
                         🗑️ Delete
                     </a>
                 </div>
@@ -163,20 +412,47 @@
 
 {% block extra_css %}
 <style>
+    .sortable-ghost {
+        opacity: 0.4;
+        background-color: var(--bg-tertiary);
+        border: 2px dashed var(--accent-primary);
+    }
+    .quiz-card {
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .quiz-card.dragging {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+    .quiz-card:hover .drag-handle {
+        opacity: 1 !important;
+    }
+    .quiz-card:hover .source-menu-btn {
+        opacity: 1 !important;
+    }
+    .folder-card {
+        transition: all 0.2s ease;
+    }
+    .folder-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .folder-drop-zone.drop-ready {
+        border: 2px dashed var(--border-primary);
+        opacity: 0.8;
+    }
+    .folder-drop-zone.drop-hover {
+        border-color: var(--accent-primary);
+        background-color: var(--accent-glow);
+        transform: scale(1.02);
+        opacity: 1;
+    }
+    
     .score-display {
         font-weight: 600;
     }
-
-    .score-high {
-        color: var(--success);
-    }
-
-    .score-medium {
-        color: var(--warning);
-    }
-
-    .score-low {
-        color: var(--error);
-    }
+    .score-high { color: var(--success); }
+    .score-medium { color: var(--warning); }
+    .score-low { color: var(--danger); }
 </style>
 {% endblock %}

@@ -1,13 +1,19 @@
 from django.contrib import admin
 from .models import (
-    ContentSource, StudySession, DailyProgress, UserProfile,
+    SourceFolder, ContentSource, StudySession, DailyProgress, UserProfile,
     ChatFlowStep, ChatFlowOption, SupportTicket, SupportMessage
 )
 
+@admin.register(SourceFolder)
+class SourceFolderAdmin(admin.ModelAdmin):
+    list_display = ('name', 'user', 'icon', 'color', 'order', 'created_at')
+    list_filter = ('user',)
+    search_fields = ('name',)
+
 @admin.register(ContentSource)
 class ContentSourceAdmin(admin.ModelAdmin):
-    list_display = ('name', 'user', 'source_type', 'last_synced', 'created_at')
-    list_filter = ('source_type', 'user')
+    list_display = ('name', 'user', 'folder', 'source_type', 'last_synced', 'created_at')
+    list_filter = ('source_type', 'user', 'folder')
     search_fields = ('name', 'external_id')
 
 @admin.register(StudySession)

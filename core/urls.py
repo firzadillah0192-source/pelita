@@ -30,6 +30,12 @@ urlpatterns = [
     path('sources/<int:pk>/delete/', views.source_delete, name='source_delete'),
     path('sources/<int:pk>/edit/', views.source_edit, name='source_edit'),
     path('sources/reorder/', views.source_reorder, name='source_reorder'),
+    path('sources/move-folder/', views.source_move_folder, name='source_move_folder'),
+    
+    # Folders
+    path('folders/create/', views.folder_create, name='folder_create'),
+    path('folders/<int:pk>/edit/', views.folder_edit, name='folder_edit'),
+    path('folders/<int:pk>/delete/', views.folder_delete, name='folder_delete'),
     
     
     # Reviewer Routes

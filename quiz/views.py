@@ -10,31 +10,52 @@ from django.views.decorators.http import require_POST
 import json
 
 from .models import Quiz, Question, QuestionOption, QuizAttempt, QuizAnswer
-from core.models import ContentSource, DailyProgress
+from core.models import ContentSource, DailyProgress, SourceFolder
+from django.db.models import Count
+from django.contrib.auth.models import User
 from datetime import date
 
 
 @login_required
 def quiz_list(request):
     """
-    List quizzes with role-based filtering
+    List quizzes with role-based filtering and folder grouping
     """
     active_role = request.session.get('active_role', 'student')
+    user_id = request.GET.get('user_id')
+    folder_id = request.GET.get('folder')
     
-    if active_role in ['admin', 'reviewer']:
-        # Admins and Reviewers see all quizzes
-        quizzes = Quiz.objects.all().order_by('order', '-created_at')
-        # Show latest 10 attempts globally, no dedup needed for admin usually, 
-        # but let's dedup too to keep it clean if testing
-        all_att = QuizAttempt.objects.select_related('quiz', 'user').order_by('-completed_at')
-        limit = 10
+    is_staff_role = active_role in ['admin', 'reviewer']
+    
+    selected_user = None
+    selected_folder = None
+    folders = None
+    unfiled_quizzes = None
+    
+    if user_id and is_staff_role:
+        selected_user = get_object_or_404(User, id=user_id)
+        target_user = selected_user
+    elif is_staff_role and not folder_id:
+        # Staff view: group by user initially
+        user_grouped_quizzes = User.objects.annotate(
+            quiz_count=Count('quiz')
+        ).filter(quiz_count__gt=0).order_by('-quiz_count')
+        context = {
+            'quizzes': None,
+            'user_grouped_quizzes': user_grouped_quizzes,
+            'selected_user': None,
+            'folders': None,
+            'selected_folder': None,
+            'unfiled_quizzes': None,
+            'recent_attempts': [],
+        }
+        return render(request, 'quiz/quiz_list.html', context)
     else:
-        # Students only see their own quizzes 
-        quizzes = Quiz.objects.filter(user=request.user).order_by('order', '-created_at')
-        all_att = QuizAttempt.objects.filter(user=request.user).select_related('quiz').order_by('-completed_at')
-        limit = 5
-
-    # Deduplicate: Show only the LATEST attempt per quiz
+        target_user = request.user
+        
+    # Get attempts for deduplication
+    all_att = QuizAttempt.objects.filter(user=target_user).select_related('quiz').order_by('-completed_at')
+    limit = 5 if not is_staff_role else 10
     recent_attempts = []
     seen_quizzes = set()
     for att in all_att:
@@ -43,9 +64,38 @@ def quiz_list(request):
             seen_quizzes.add(att.quiz_id)
         if len(recent_attempts) >= limit:
             break
+
+    # Folder view: show quizzes inside a specific folder
+    if folder_id:
+        if folder_id == 'unfiled':
+            quizzes = Quiz.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
+            selected_folder = 'unfiled'
+        else:
+            selected_folder = get_object_or_404(SourceFolder, pk=folder_id, user=target_user)
+            quizzes = Quiz.objects.filter(user=target_user, folder=selected_folder).order_by('order', '-created_at')
+        
+        context = {
+            'quizzes': quizzes,
+            'user_grouped_quizzes': None,
+            'selected_user': selected_user,
+            'folders': None,
+            'selected_folder': selected_folder,
+            'unfiled_quizzes': None,
+            'recent_attempts': recent_attempts,
+        }
+        return render(request, 'quiz/quiz_list.html', context)
+    
+    # Default view: show folders + unfiled quizzes
+    folders = SourceFolder.objects.filter(user=target_user).order_by('order', 'name')
+    unfiled_quizzes = Quiz.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
     
     context = {
-        'quizzes': quizzes,
+        'quizzes': None,
+        'user_grouped_quizzes': None,
+        'selected_user': selected_user,
+        'folders': folders,
+        'selected_folder': None,
+        'unfiled_quizzes': unfiled_quizzes,
         'recent_attempts': recent_attempts,
     }
     
@@ -261,6 +311,7 @@ def generate_quiz(request, source_pk=None):
                 user=request.user,
                 title=quiz_title,
                 source=source,
+                folder=source.folder, # Inherit folder from source
                 difficulty=difficulty,
                 description=f"Generated from {source.name}",
             )
@@ -289,7 +340,11 @@ def generate_quiz(request, source_pk=None):
             return redirect('quiz:detail', pk=quiz.pk)
             
         except Exception as e:
-            messages.error(request, f'Error generating quiz: {str(e)}')
+            error_msg = str(e)
+            if '429' in error_msg or 'RESOURCE_EXHAUSTED' in error_msg:
+                messages.error(request, 'Server AI sedang sibuk (kapasitas penuh). Silakan coba lagi dalam beberapa menit.')
+            else:
+                messages.error(request, f'Error generating quiz: {error_msg}')
             return redirect('core:source_detail', pk=source_pk)
     
     source = None
@@ -360,6 +415,14 @@ def quiz_edit(request, pk):
             # Metadata update
             quiz.title = request.POST.get('title', quiz.title)
             quiz.description = request.POST.get('description', quiz.description)
+            folder_id = request.POST.get('folder', '')
+            
+            if folder_id == '':
+                quiz.folder = None
+            else:
+                folder = SourceFolder.objects.filter(pk=folder_id, user=request.user).first()
+                quiz.folder = folder
+                
             quiz.save()
             messages.success(request, 'Quiz updated successfully.')
             return redirect('quiz:list')
@@ -432,7 +495,11 @@ def quiz_edit(request, pk):
                 return redirect('quiz:detail', pk=pk)
                 
             except Exception as e:
-                messages.error(request, f"Regeneration failed: {e}")
+                error_msg = str(e)
+                if '429' in error_msg or 'RESOURCE_EXHAUSTED' in error_msg:
+                    messages.error(request, 'Server AI sedang sibuk (kapasitas penuh). Silakan coba lagi dalam beberapa menit.')
+                else:
+                    messages.error(request, f"Regeneration failed: {error_msg}")
                 return redirect('quiz:edit', pk=pk)
                 
         elif action == 'restore_version':
@@ -450,6 +517,7 @@ def quiz_edit(request, pk):
 
     # Get distinct versions that have questions
     versions = list(quiz.questions.values_list('version', flat=True).distinct().order_by('-version'))
+    folders = SourceFolder.objects.filter(user=request.user).order_by('order', 'name')
 
     context = {
         'quiz': quiz,
@@ -458,8 +526,33 @@ def quiz_edit(request, pk):
         'is_easy': quiz.difficulty == 'easy',
         'is_medium': quiz.difficulty == 'medium',
         'is_hard': quiz.difficulty == 'hard',
+        'folders': folders,
     }
     return render(request, 'quiz/quiz_edit.html', context)
+
+@login_required
+@require_POST
+def quiz_move_folder(request):
+    """
+    Move a quiz to a different folder (AJAX)
+    """
+    try:
+        data = json.loads(request.body)
+        quiz_id = data.get('quiz_id')
+        folder_id = data.get('folder_id')
+        
+        quiz = get_object_or_404(Quiz, pk=quiz_id, user=request.user)
+        
+        if folder_id:
+            folder = get_object_or_404(SourceFolder, pk=folder_id, user=request.user)
+            quiz.folder = folder
+        else:
+            quiz.folder = None
+            
+        quiz.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=400)
 
 
 @login_required

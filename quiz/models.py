@@ -20,6 +20,7 @@ class Quiz(models.Model):
     
     title = models.CharField(max_length=255)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    folder = models.ForeignKey('core.SourceFolder', on_delete=models.SET_NULL, null=True, blank=True, related_name='quizzes')
     source = models.ForeignKey(ContentSource, on_delete=models.SET_NULL, null=True, blank=True)
     difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='medium')
     description = models.TextField(blank=True)

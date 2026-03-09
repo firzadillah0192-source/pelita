@@ -1,0 +1,81 @@
+<div class="card deck-card" data-id="{{ deck.pk }}" {% if is_draggable %}draggable="true"{% endif %}
+    style="--deck-color: {{ deck.color }}; border-top: 4px solid var(--deck-color); position: relative; {% if is_draggable %}cursor: grab;{% endif %}">
+    
+    <!-- Drag Handle and Kebab Menu -->
+    {% if is_draggable %}
+        <!-- Kebab Menu (move to folder) -->
+        {% if in_folders_view > 0 %}
+        <div class="source-menu-wrapper" style="position: absolute; top: 8px; right: 28px; z-index: 20;">
+            <button class="source-menu-btn" onclick="toggleSourceMenu(event, this)" 
+                    style="background: none; border: none; cursor: pointer; padding: 4px 8px; font-size: 1.1rem; opacity: 0.4; border-radius: var(--radius-sm); transition: all 0.15s;">
+                ⋮
+            </button>
+            <div class="source-menu-dropdown" style="
+                display: none; position: absolute; right: 0; top: 100%;
+                background: var(--bg-secondary); border: 1px solid var(--border-primary);
+                border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                min-width: 200px; padding: 4px 0; z-index: 100;
+            ">
+                <div style="padding: 8px 12px; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">
+                    {% if user.profile.language_preference == 'en' %}Move to folder{% else %}Pindah ke folder{% endif %}
+                </div>
+                {% for folder in folders %}
+                <button onclick="moveToFolder(event, {{ deck.id }}, {{ folder.pk }}, this)" 
+                        style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; background: none; cursor: pointer; font-size: 0.9rem; text-align: left; color: var(--text-primary); transition: background 0.1s;"
+                        onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='none'">
+                    <span style="font-size: 1.1rem;">{{ folder.icon }}</span>
+                    <span>{{ folder.name }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Drag handle -->
+        <div class="drag-handle"
+            style="position: absolute; top: 10px; right: 10px; opacity: 0.3; cursor: grab; z-index: 10; padding: 4px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
+            </svg>
+        </div>
+    {% endif %}
+
+    <div class="card-header">
+        <h3 class="card-title">{{ deck.name }}</h3>
+    </div>
+
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: var(--space-md); min-height: 40px;">
+        {{ deck.description|truncatechars:100|default:"No description" }}
+    </p>
+
+    {% if is_staff_view %}
+    <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Owner:</span>
+        <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ deck.user.username }}</span>
+    </div>
+    {% endif %}
+
+    <div class="stats-grid"
+        style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-lg);">
+        <div
+            style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
+            <div style="font-weight: 700; font-size: 1.2rem;">{{ deck.total_cards }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Cards{% else %}Kartu{% endif %}</div>
+        </div>
+        <div
+            style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
+            <div style="font-weight: 700; font-size: 1.2rem; color: var(--warning);">{{ deck.due_cards }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Due</div>
+        </div>
+    </div>
+
+    <div style="display: flex; gap: var(--space-sm);">
+        <a href="{% url 'flashcards:study' deck.pk %}" class="btn btn-primary" style="flex: 1;">Study</a>
+        <a href="{% url 'flashcards:deck_detail' deck.pk %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Cards{% else %}Kartu{% endif %}</a>
+        <a href="{% url 'flashcards:deck_edit' deck.pk %}" class="btn btn-secondary"
+            style="padding: 0 var(--space-sm);">✏️</a>
+        <a href="{% url 'flashcards:deck_delete' deck.pk %}" class="btn btn-ghost"
+            style="color: var(--danger); padding: 0 var(--space-sm);"
+            onclick="return confirm('Delete this deck?');">🗑️</a>
+    </div>
+</div>

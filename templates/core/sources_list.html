@@ -3,21 +3,33 @@
 {% block page_title %}
 {% if selected_user %}
 {{ selected_user.username }}'s Sources
+{% elif selected_folder and selected_folder != 'unfiled' %}
+{{ selected_folder.icon }} {{ selected_folder.name }}
+{% elif selected_folder == 'unfiled' %}
+{% if user.profile.language_preference == 'en' %}Unfiled Sources{% else %}Sumber Tanpa Folder{% endif %}
 {% else %}
 {% if user.profile.language_preference == 'en' %}Learning Sources{% else %}Sumber Belajar{% endif %}
 {% endif %}
 {% endblock %}
 
 {% block top_actions %}
-{% if selected_user or not user_grouped_sources %}
-<a href="{% url 'core:source_add' %}" class="btn btn-primary">
-    <span>+ {% if user.profile.language_preference == 'en' %}Add Source{% else %}Tambah Sumber{% endif %}</span>
-</a>
+{% if not user_grouped_sources %}
+<div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+    <a href="{% url 'core:folder_create' %}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>📁</span>
+        <span>{% if user.profile.language_preference == 'en' %}New Folder{% else %}Folder Baru{% endif %}</span>
+    </a>
+    <a href="{% url 'core:source_add' %}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>+</span>
+        <span>{% if user.profile.language_preference == 'en' %}Add Source{% else %}Tambah Sumber{% endif %}</span>
+    </a>
+</div>
 {% endif %}
 
-{% if selected_user %}
-<a href="{% url 'core:source_list' %}" class="btn btn-secondary">
-    <span>← Back to Users</span>
+{% if selected_folder or selected_user %}
+<a href="{% if selected_user %}{% url 'core:source_list' %}{% else %}{% url 'core:source_list' %}{% if selected_user %}?user_id={{ selected_user.id }}{% endif %}{% endif %}" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px;">
+    <span>←</span>
+    <span>{% if user.profile.language_preference == 'en' %}Back{% else %}Kembali{% endif %}</span>
 </a>
 {% endif %}
 {% endblock %}
@@ -48,20 +60,30 @@
     {% endfor %}
 </div>
 
-{% elif sources %}
-<!-- DRILL-DOWN or STUDENT VIEW: List of Sources -->
-{% if selected_user %}
-<div style="margin-bottom: var(--space-xl); display: flex; align-items: center; gap: var(--space-sm);">
-    <div
-        style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent-glow); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;">
-        {{ selected_user.username|slice:":1"|upper }}
+{% elif sources is not None %}
+<!-- INSIDE A FOLDER or UNFILED VIEW: Show source cards -->
+{% if selected_folder and selected_folder != 'unfiled' %}
+<div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: var(--space-md);">
+    <div style="
+        width: 48px; height: 48px; border-radius: var(--radius-md);
+        background: {{ selected_folder.color }}18;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem;
+    ">{{ selected_folder.icon }}</div>
+    <div>
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin: 0;">{{ selected_folder.name }}</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">{{ sources|length }} source{{ sources|length|pluralize }}</p>
     </div>
-    <div style="color: var(--text-secondary); font-size: 0.95rem;">
-        {% if user.profile.language_preference == 'en' %}Viewing sources for{% else %}Melihat sumber untuk{% endif %} <strong>{{ selected_user.username }}</strong>
+    <div style="margin-left: auto; display: flex; gap: var(--space-sm);">
+        <a href="{% url 'core:folder_edit' selected_folder.pk %}" class="btn btn-ghost" title="Edit Folder" style="font-size: 0.85rem;">✏️</a>
+        <a href="{% url 'core:folder_delete' selected_folder.pk %}" class="btn btn-ghost" title="Delete Folder" 
+           style="font-size: 0.85rem; color: var(--danger);"
+           onclick="return confirm('Delete this folder? Sources inside will be moved to unfiled.')">🗑️</a>
     </div>
 </div>
 {% endif %}
 
+{% if sources %}
 <div class="grid" id="sources-grid"
     style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
     {% for source in sources %}
@@ -91,23 +113,24 @@
             {{ source.last_synced|date:"M d, H:i"|default:"Never" }}
         </div>
 
-        {% if is_staff_view and not selected_user %}
-        <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
-            <span
-                style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Owner:</span>
-            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">
-                {{ source.user.username }}
-            </span>
-        </div>
-        {% endif %}
-
         <div style="display: flex; gap: var(--space-sm);">
             <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-secondary" style="flex: 1;">{% if user.profile.language_preference == 'en' %}View{% else %}Lihat{% endif %}</a>
             <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-ghost" title="Sync Now">↻</a>
+            <a href="{% url 'core:source_edit' source.pk %}" class="btn btn-ghost" title="Edit">✏️</a>
         </div>
     </div>
     {% endfor %}
 </div>
+{% else %}
+<div class="empty-state" style="padding: var(--space-xl);">
+    <div class="empty-state-icon">📄</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Sources Here{% else %}Belum Ada Sumber{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg); color: var(--text-muted);">
+        {% if user.profile.language_preference == 'en' %}Add a source to this folder to get started.{% else %}Tambahkan sumber ke folder ini untuk memulai.{% endif %}
+    </p>
+    <a href="{% url 'core:source_add' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Add Source{% else %}Tambah Sumber{% endif %}</a>
+</div>
+{% endif %}
 
 {% if not selected_user %}
 <!-- SortableJS -->
@@ -119,56 +142,315 @@
             var sortable = Sortable.create(el, {
                 animation: 150,
                 ghostClass: 'sortable-ghost',
-                handle: '.drag-handle', // Drag handle selector
+                handle: '.drag-handle',
                 onEnd: function (evt) {
-                    var newOrder = sortable.toArray(); // Returns array of data-id
-
-                    // Send new order to backend
+                    var newOrder = sortable.toArray();
                     fetch("{% url 'core:source_reorder' %}", {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRFToken': '{{ csrf_token }}'
                         },
-                        body: JSON.stringify({
-                            order: newOrder
-                        })
+                        body: JSON.stringify({ order: newOrder })
                     })
                     .then(response => response.json())
                     .then(data => {
-                        if (data.success) {
-                            console.log('Order updated');
-                        } else {
-                            console.error('Error updating order:', data.error);
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
+                        if (!data.success) console.error('Error updating order:', data.error);
                     });
                 }
             });
         }
     });
 </script>
+{% endif %}
 
-<style>
-    .sortable-ghost {
-        opacity: 0.4;
-        background-color: var(--bg-tertiary);
-        border: 2px dashed var(--accent-primary);
+{% elif folders is not None %}
+<!-- FOLDER VIEW: Show folders + unfiled sources -->
+
+{% if folders %}
+<div class="grid" id="folders-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-xl);">
+    {% for folder in folders %}
+    <a href="?folder={{ folder.pk }}{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" 
+       class="card folder-card folder-drop-zone" 
+       data-folder-id="{{ folder.pk }}"
+       style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); transition: all 0.2s ease; border-left: 4px solid {{ folder.color }}; cursor: pointer;">
+        <div style="
+            width: 48px; height: 48px; border-radius: var(--radius-md);
+            background: {{ folder.color }}18;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        ">{{ folder.icon }}</div>
+        <div style="flex: 1; min-width: 0;">
+            <h3 style="font-size: 1.05rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ folder.name }}
+            </h3>
+            <div class="folder-count" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                {{ folder.source_count }} source{{ folder.source_count|pluralize }}
+            </div>
+        </div>
+        <div style="color: var(--text-muted); font-size: 1.2rem;">→</div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if unfiled_sources %}
+<div style="margin-bottom: var(--space-md); display: flex; align-items: center; justify-content: space-between;">
+    <h3 style="font-size: 1rem; font-weight: 600; color: var(--text-secondary); margin: 0;">
+        {% if folders %}
+        {% if user.profile.language_preference == 'en' %}Unfiled Sources{% else %}Sumber Tanpa Folder{% endif %}
+        <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 6px;">
+            {% if user.profile.language_preference == 'en' %}— drag onto a folder to organize{% else %}— drag ke folder untuk mengelompokkan{% endif %}
+        </span>
+        {% endif %}
+    </h3>
+    {% if unfiled_sources|length > 8 and folders %}
+    <a href="?folder=unfiled{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" class="btn btn-ghost" style="font-size: 0.85rem;">
+        {% if user.profile.language_preference == 'en' %}View All{% else %}Lihat Semua{% endif %} →
+    </a>
+    {% endif %}
+</div>
+
+<div class="grid" id="sources-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for source in unfiled_sources %}
+    <div class="card source-card" data-id="{{ source.id }}" draggable="true" style="position: relative; cursor: grab;">
+        <!-- Kebab Menu (move to folder) -->
+        {% if folders and not selected_user %}
+        <div class="source-menu-wrapper" style="position: absolute; top: 8px; right: 8px; z-index: 20;">
+            <button class="source-menu-btn" onclick="toggleSourceMenu(event, this)" 
+                    style="background: none; border: none; cursor: pointer; padding: 4px 8px; font-size: 1.1rem; opacity: 0.4; border-radius: var(--radius-sm); transition: all 0.15s;">
+                ⋮
+            </button>
+            <div class="source-menu-dropdown" style="
+                display: none; position: absolute; right: 0; top: 100%;
+                background: var(--bg-secondary); border: 1px solid var(--border-primary);
+                border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+                min-width: 200px; padding: 4px 0; z-index: 100;
+            ">
+                <div style="padding: 8px 12px; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">
+                    {% if user.profile.language_preference == 'en' %}Move to folder{% else %}Pindah ke folder{% endif %}
+                </div>
+                {% for folder in folders %}
+                <button onclick="moveToFolder(event, {{ source.id }}, {{ folder.pk }}, this)" 
+                        style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; background: none; cursor: pointer; font-size: 0.9rem; text-align: left; color: var(--text-primary); transition: background 0.1s;"
+                        onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='none'">
+                    <span style="font-size: 1.1rem;">{{ folder.icon }}</span>
+                    <span>{{ folder.name }}</span>
+                </button>
+                {% endfor %}
+                <div style="border-top: 1px solid var(--border-primary); margin: 4px 0;"></div>
+                <a href="{% url 'core:source_edit' source.pk %}" 
+                   style="display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; font-size: 0.9rem; text-decoration: none; color: var(--text-primary); transition: background 0.1s;"
+                   onmouseover="this.style.background='var(--bg-tertiary)'" onmouseout="this.style.background='none'">
+                    <span>✏️</span>
+                    <span>{% if user.profile.language_preference == 'en' %}Edit Source{% else %}Edit Sumber{% endif %}</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">{{ source.name }}</h3>
+                <div class="card-subtitle">{{ source.get_source_type_display }}</div>
+            </div>
+            <div style="font-size: 1.5rem;">
+                {% if source.source_type == 'notion' %}N{% else %}📄{% endif %}
+            </div>
+        </div>
+
+        <div style="margin-bottom: var(--space-md); color: var(--text-secondary); font-size: 0.9rem;">
+            {% if user.profile.language_preference == 'en' %}Last synced:{% else %}Sinkronasi terakhir:{% endif %}
+            {{ source.last_synced|date:"M d, H:i"|default:"Never" }}
+        </div>
+
+        <div style="display: flex; gap: var(--space-sm);">
+            <a href="{% url 'core:source_detail' source.pk %}" class="btn btn-secondary" style="flex: 1;">{% if user.profile.language_preference == 'en' %}View{% else %}Lihat{% endif %}</a>
+            <a href="{% url 'core:source_sync' source.pk %}" class="btn btn-ghost" title="Sync Now">↻</a>
+            <a href="{% url 'core:source_edit' source.pk %}" class="btn btn-ghost" title="Edit">✏️</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not selected_user %}
+<!-- Drag & Drop + Menu Script -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    // === SORTABLEJS ===
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('sources-grid');
+        if (el) {
+            var sortable = Sortable.create(el, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle', // we don't have drag handle rendered on unfiled sources in this iteration since we use native drag for folder dropping
+                delay: 200, // delay to prevent conflict with native drag
+                delayOnTouchOnly: true,
+            });
+        }
+    });
+
+    // === NATIVE DRAG & DROP FOR FOLDERS ===
+    document.addEventListener('DOMContentLoaded', function() {
+        // Source cards act as draggable items
+        document.querySelectorAll('.source-card[draggable]').forEach(card => {
+            card.addEventListener('dragstart', function(e) {
+                // If it's a menu click, don't drag
+                if(e.target.closest('.source-menu-wrapper')) {
+                    e.preventDefault();
+                    return;
+                }
+                const itemId = this.dataset.id || this.getAttribute('data-id');
+                e.dataTransfer.setData('text/plain', itemId);
+                e.dataTransfer.setData('item-id', itemId);
+                window._draggedItemId = itemId;
+                e.dataTransfer.effectAllowed = 'move';
+                this.classList.add('dragging');
+                
+                // Highlight folders
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.add('drop-ready');
+                });
+            });
+            
+            card.addEventListener('dragend', function(e) {
+                this.classList.remove('dragging');
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.remove('drop-ready', 'drop-hover');
+                });
+            });
+        });
+        
+        // Folder cards act as drop zones
+        document.querySelectorAll('.folder-drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                this.classList.add('drop-hover');
+            });
+            
+            zone.addEventListener('dragleave', function(e) {
+                if (!this.contains(e.relatedTarget)) {
+                    this.classList.remove('drop-hover');
+                }
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.classList.remove('drop-hover');
+                
+                let sourceId = e.dataTransfer.getData('item-id') || window._draggedItemId;
+                if (!sourceId) sourceId = e.dataTransfer.getData('text/plain');
+                
+                const folderId = this.dataset.folderId;
+                
+                if (sourceId && folderId && !isNaN(sourceId)) {
+                    doMoveToFolder(sourceId, folderId);
+                }
+            });
+        });
+    });
+
+    // === MOVE TO FOLDER LOGIC ===
+    function doMoveToFolder(sourceId, folderId) {
+        const csrfToken = '{{ csrf_token }}';
+        const moveUrl = '{% url "core:source_move_folder" %}';
+        
+        fetch(moveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ source_id: sourceId, folder_id: folderId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                const card = document.querySelector(`.source-card[data-id="${sourceId}"]`);
+                if (card) {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.transform = 'scale(0.8)';
+                    card.style.opacity = '0';
+                    setTimeout(() => {
+                        card.remove();
+                        // Update folder count
+                        const folderEl = document.querySelector(`.folder-drop-zone[data-folder-id="${folderId}"]`);
+                        if (folderEl) {
+                            const countEl = folderEl.querySelector('.folder-count');
+                            if (countEl) {
+                                const txt = countEl.textContent.trim();
+                                const num = parseInt(txt) || 0;
+                                const newNum = num + 1;
+                                countEl.textContent = newNum + ' source' + (newNum !== 1 ? 's' : '');
+                                
+                                // visual bounce
+                                folderEl.style.transform = 'scale(1.03)';
+                                setTimeout(() => folderEl.style.transform = '', 150);
+                            }
+                        }
+                    }, 300);
+                }
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            console.error('Move failed:', err);
+            alert('Failed to move source');
+        });
     }
 
-    .source-card {
-        transition: transform 0.2s, box-shadow 0.2s;
+    // === KEBAB MENU LOGIC ===
+    function toggleSourceMenu(e, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        // Close others
+        document.querySelectorAll('.source-menu-dropdown').forEach(d => {
+            if (d !== btn.nextElementSibling) d.style.display = 'none';
+        });
+        
+        const dropdown = btn.nextElementSibling;
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
     }
 
-    .source-card:hover .drag-handle {
-        opacity: 1 !important;
+    function moveToFolder(e, sourceId, folderId, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.closest('.source-menu-dropdown').style.display = 'none';
+        doMoveToFolder(sourceId, folderId);
     }
-</style>
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.source-menu-wrapper')) {
+            document.querySelectorAll('.source-menu-dropdown').forEach(d => d.style.display = 'none');
+        }
+    });
+
+</script>
+{% endif %}
+
+{% elif not folders and not unfiled_sources %}
+<div class="empty-state">
+    <div class="empty-state-icon">📚</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Learning Sources Yet{% else %}Belum Ada Sumber Belajar{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Create a folder or add content to start learning.{% else %}Buat folder atau tambahkan konten untuk memulai pembelajaran.{% endif %}</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'core:folder_create' %}" class="btn btn-secondary">📁 {% if user.profile.language_preference == 'en' %}Create Folder{% else %}Buat Folder{% endif %}</a>
+        <a href="{% url 'core:source_add' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Add Your First Source{% else %}Tambah Sumber Pertama{% endif %}</a>
+    </div>
+</div>
+{% elif not unfiled_sources %}
+<!-- Only folders exist, no unfiled sources — show nothing extra -->
 {% endif %}
 
 {% else %}
+<!-- Fallback empty state -->
 <div class="empty-state">
     <div class="empty-state-icon">📚</div>
     <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Learning Sources Yet{% else %}Belum Ada Sumber Belajar{% endif %}</h3>
@@ -176,5 +458,43 @@
     <a href="{% url 'core:source_add' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Add Your First Source{% else %}Tambah Sumber Pertama Anda{% endif %}</a>
 </div>
 {% endif %}
+
+<style>
+    .sortable-ghost {
+        opacity: 0.4;
+        background-color: var(--bg-tertiary);
+        border: 2px dashed var(--accent-primary);
+    }
+    .source-card {
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .source-card.dragging {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+    .source-card:hover .drag-handle {
+        opacity: 1 !important;
+    }
+    .source-card:hover .source-menu-btn {
+        opacity: 1 !important;
+    }
+    .folder-card {
+        transition: all 0.2s ease;
+    }
+    .folder-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .folder-drop-zone.drop-ready {
+        border: 2px dashed var(--border-primary);
+        opacity: 0.8;
+    }
+    .folder-drop-zone.drop-hover {
+        border-color: var(--accent-primary);
+        background-color: var(--accent-glow);
+        transform: scale(1.02);
+        opacity: 1;
+    }
+</style>
 
 {% endblock %}

@@ -9,6 +9,7 @@ app_name = 'flashcards'
 urlpatterns = [
     path('', views.deck_list, name='list'),
     path('reorder/', views.deck_reorder, name='deck_reorder'),
+    path('move-folder/', views.deck_move_folder, name='deck_move_folder'),
     path('create/', views.deck_create, name='deck_create'),
     path('deck/<int:pk>/', views.deck_detail, name='deck_detail'),
     path('deck/<int:pk>/study/', views.deck_study, name='study'),

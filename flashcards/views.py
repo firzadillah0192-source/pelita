@@ -10,7 +10,9 @@ from django.views.decorators.http import require_POST
 import json
 
 from .models import Deck, Card, CardReview
-from core.models import ContentSource, StudySession, DailyProgress
+from core.models import ContentSource, StudySession, DailyProgress, SourceFolder
+from django.db.models import Count
+from django.contrib.auth.models import User
 from datetime import date
 
 
@@ -48,12 +50,22 @@ def deck_edit(request, pk):
     if request.method == 'POST':
         deck.title = request.POST.get('title', deck.title)
         deck.description = request.POST.get('description', deck.description)
+        folder_id = request.POST.get('folder', '')
+        
+        if folder_id == '':
+            deck.folder = None
+        else:
+            folder = SourceFolder.objects.filter(pk=folder_id, user=request.user).first()
+            deck.folder = folder
+            
         deck.save()
         messages.success(request, 'Deck updated successfully.')
         return redirect('flashcards:list')
 
+    folders = SourceFolder.objects.filter(user=request.user).order_by('order', 'name')
     context = {
         'deck': deck,
+        'folders': folders,
     }
     return render(request, 'flashcards/deck_edit.html', context)
 
@@ -61,19 +73,69 @@ def deck_edit(request, pk):
 @login_required
 def deck_list(request):
     """
-    List flashcard decks with role-based filtering
+    List flashcard decks with role-based filtering and folder grouping
     """
     active_role = request.session.get('active_role', 'student')
+    user_id = request.GET.get('user_id')
+    folder_id = request.GET.get('folder')
     
-    if active_role in ['admin', 'reviewer']:
-        # Admins and Reviewers see all decks
-        decks = Deck.objects.all().order_by('-created_at')
+    is_staff_role = active_role in ['admin', 'reviewer']
+    
+    selected_user = None
+    selected_folder = None
+    folders = None
+    unfiled_decks = None
+    
+    if user_id and is_staff_role:
+        selected_user = get_object_or_404(User, id=user_id)
+        target_user = selected_user
+    elif is_staff_role and not folder_id:
+        # Staff view: group by user initially
+        user_grouped_decks = User.objects.annotate(
+            deck_count=Count('deck')
+        ).filter(deck_count__gt=0).order_by('-deck_count')
+        context = {
+            'decks': None,
+            'user_grouped_decks': user_grouped_decks,
+            'selected_user': None,
+            'folders': None,
+            'selected_folder': None,
+            'unfiled_decks': None,
+        }
+        return render(request, 'flashcards/deck_list.html', context)
     else:
-        # Students only see their own decks
-        decks = Deck.objects.filter(user=request.user).order_by('order', '-created_at')
+        target_user = request.user
+        
+    # Folder view: show decks inside a specific folder
+    if folder_id:
+        if folder_id == 'unfiled':
+            decks = Deck.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
+            selected_folder = 'unfiled'
+        else:
+            selected_folder = get_object_or_404(SourceFolder, pk=folder_id, user=target_user)
+            decks = Deck.objects.filter(user=target_user, folder=selected_folder).order_by('order', '-created_at')
+        
+        context = {
+            'decks': decks,
+            'user_grouped_decks': None,
+            'selected_user': selected_user,
+            'folders': None,
+            'selected_folder': selected_folder,
+            'unfiled_decks': None,
+        }
+        return render(request, 'flashcards/deck_list.html', context)
+    
+    # Default view: show folders + unfiled decks
+    folders = SourceFolder.objects.filter(user=target_user).order_by('order', 'name')
+    unfiled_decks = Deck.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
     
     context = {
-        'decks': decks,
+        'decks': None,
+        'user_grouped_decks': None,
+        'selected_user': selected_user,
+        'folders': folders,
+        'selected_folder': None,
+        'unfiled_decks': unfiled_decks,
     }
     
     return render(request, 'flashcards/deck_list.html', context)
@@ -89,26 +151,35 @@ def deck_create(request):
         description = request.POST.get('description', '')
         color = request.POST.get('color', '#6366f1')
         source_id = request.POST.get('source_id')
+        folder_id = request.POST.get('folder', '')
         
         source = None
         if source_id:
             source = ContentSource.objects.filter(pk=source_id).first()
+            
+        folder = None
+        if folder_id:
+            folder = SourceFolder.objects.filter(pk=folder_id, user=request.user).first()
         
         deck = Deck.objects.create(
+            user=request.user,
             name=name,
             description=description,
             color=color,
             source=source,
+            folder=folder,
         )
         
         messages.success(request, f'Deck "{name}" created!')
         return redirect('flashcards:deck_detail', pk=deck.pk)
     
     sources = ContentSource.objects.all()
-    colors = ['#6366f1', '#ef4444', '#eab308', '#22c55e', '#ec4899']
+    folders = SourceFolder.objects.filter(user=request.user).order_by('order', 'name')
+    colors = ['#6366f1', '#ef4444', '#eab308', '#22c55e', '#ec4899', '#f97316', '#14b8a6', '#06b6d4', '#3b82f6']
     
     context = {
         'sources': sources,
+        'folders': folders,
         'colors': colors,
     }
     
@@ -296,6 +367,7 @@ def generate_cards(request, source_pk):
                 user=request.user,
                 name=deck_name,
                 source=source,
+                folder=source.folder,  # Inherit folder from source
                 description=f"Generated from {source.name}",
             )
             
@@ -351,3 +423,27 @@ def deck_reorder(request):
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+@login_required
+@require_POST
+def deck_move_folder(request):
+    """
+    Move a deck to a different folder (AJAX)
+    """
+    try:
+        data = json.loads(request.body)
+        deck_id = data.get('deck_id')
+        folder_id = data.get('folder_id')
+        
+        deck = get_object_or_404(Deck, pk=deck_id, user=request.user)
+        
+        if folder_id:
+            folder = get_object_or_404(SourceFolder, pk=folder_id, user=request.user)
+            deck.folder = folder
+        else:
+            deck.folder = None
+            
+        deck.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=400)

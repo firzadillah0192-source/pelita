@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block page_title %}
+{% if action == 'edit' %}
+{% if user.profile.language_preference == 'en' %}Edit Folder{% else %}Edit Folder{% endif %}
+{% else %}
+{% if user.profile.language_preference == 'en' %}Create Folder{% else %}Buat Folder{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 550px; margin: 0 auto;">
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Folder Name{% else %}Nama Folder{% endif %}</label>
+            <input type="text" name="name" class="form-input" 
+                   placeholder="{% if user.profile.language_preference == 'en' %}e.g., Fortinet, Networking{% else %}cth: Fortinet, Networking{% endif %}" 
+                   value="{% if folder %}{{ folder.name }}{% endif %}" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Icon{% else %}Ikon{% endif %}</label>
+            <div id="icon-picker" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                {% for emoji in icons %}
+                <label style="cursor: pointer;">
+                    <input type="radio" name="icon" value="{{ emoji }}" 
+                           {% if folder %}{% if folder.icon == emoji %}checked{% endif %}{% else %}{% if forloop.first %}checked{% endif %}{% endif %}
+                           style="display: none;">
+                    <span class="icon-option" style="
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 42px;
+                        height: 42px;
+                        border-radius: var(--radius-md);
+                        border: 2px solid var(--border-primary);
+                        font-size: 1.3rem;
+                        transition: all var(--transition-fast);
+                    ">{{ emoji }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">{% if user.profile.language_preference == 'en' %}Color{% else %}Warna{% endif %}</label>
+            <div id="color-picker" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                {% for color_val, color_name in colors %}
+                <label style="cursor: pointer;">
+                    <input type="radio" name="color" value="{{ color_val }}" 
+                           {% if folder %}{% if folder.color == color_val %}checked{% endif %}{% else %}{% if forloop.first %}checked{% endif %}{% endif %}
+                           style="display: none;">
+                    <span class="color-option" style="
+                        display: inline-block;
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 50%;
+                        background: {{ color_val }};
+                        border: 3px solid transparent;
+                        transition: all var(--transition-fast);
+                        box-shadow: 0 2px 8px {{ color_val }}33;
+                    " title="{{ color_name }}"></span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: var(--space-md); margin-top: var(--space-xl);">
+            <a href="{% url 'core:source_list' %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
+            <button type="submit" class="btn btn-primary">
+                {% if action == 'edit' %}
+                {% if user.profile.language_preference == 'en' %}Save Changes{% else %}Simpan{% endif %}
+                {% else %}
+                {% if user.profile.language_preference == 'en' %}Create Folder{% else %}Buat Folder{% endif %}
+                {% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+    input[type="radio"]:checked + .icon-option {
+        border-color: var(--accent-primary);
+        background: var(--accent-glow);
+        transform: scale(1.1);
+    }
+    .icon-option:hover {
+        border-color: var(--accent-primary);
+        transform: scale(1.05);
+    }
+    input[type="radio"]:checked + .color-option {
+        border-color: var(--text-primary) !important;
+        transform: scale(1.15);
+        box-shadow: 0 4px 12px currentColor;
+    }
+    .color-option:hover {
+        transform: scale(1.1);
+    }
+</style>
+{% endblock %}

@@ -4,8 +4,12 @@ Uses Gemini (via CLI Proxy) to generate flashcards and quiz questions
 """
 import json
 import re
+import time
+import logging
 from openai import OpenAI
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 
 class AIGenerator:
@@ -19,6 +23,8 @@ class AIGenerator:
             base_url=getattr(settings, 'GEMINI_PROXY_URL', 'http://127.0.0.1:8317/v1'),
         )
         self.model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+        self.max_retries = 3
+        self.base_delay = 5  # seconds
     
     def generate_flashcards(self, content: str, num_cards: int = 10, language: str = 'Indonesian') -> list:
         """
@@ -52,8 +58,7 @@ Respond ONLY with a valid JSON array in this exact format:
 Generate exactly {num_cards} flashcards as a JSON array:"""
 
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
+            result = self._call_with_retry(
                 messages=[
                     {
                         "role": "system",
@@ -63,8 +68,6 @@ Generate exactly {num_cards} flashcards as a JSON array:"""
                 ],
                 temperature=0.7,
             )
-            
-            result = response.choices[0].message.content.strip()
             
             # Parse JSON from response
             cards = self._parse_json_response(result)
@@ -178,8 +181,7 @@ Respond ONLY with a valid JSON array in this exact format:
 Generate exactly {num_questions} questions as a JSON array:"""
 
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
+            result = self._call_with_retry(
                 messages=[
                     {
                         "role": "system",
@@ -189,8 +191,6 @@ Generate exactly {num_questions} questions as a JSON array:"""
                 ],
                 temperature=0.7,
             )
-            
-            result = response.choices[0].message.content.strip()
             
             # Parse JSON from response
             questions = self._parse_json_response(result)
@@ -204,6 +204,37 @@ Generate exactly {num_questions} questions as a JSON array:"""
             print(f"Error generating quiz: {e}")
             raise
     
+    def _call_with_retry(self, messages: list, temperature: float = 0.7) -> str:
+        """
+        Call the AI API with automatic retry and exponential backoff for 429 errors.
+        Returns the raw text content from the AI response.
+        """
+        last_exception = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    temperature=temperature,
+                )
+                return response.choices[0].message.content.strip()
+            except Exception as e:
+                last_exception = e
+                error_str = str(e)
+                # Check if it's a 429 rate-limit / capacity error
+                is_rate_limit = '429' in error_str or 'RESOURCE_EXHAUSTED' in error_str
+                if is_rate_limit and attempt < self.max_retries:
+                    delay = self.base_delay * (2 ** attempt)  # 5s, 10s, 20s
+                    logger.warning(
+                        f"AI API rate limited (attempt {attempt + 1}/{self.max_retries + 1}). "
+                        f"Retrying in {delay}s..."
+                    )
+                    time.sleep(delay)
+                else:
+                    raise
+        # Should not reach here, but just in case
+        raise last_exception
+
     def _parse_json_response(self, response: str) -> list:
         """
         Parse JSON from AI response, handling markdown code blocks

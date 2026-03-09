@@ -32,6 +32,18 @@
                     rows="3">{{ quiz.description }}</textarea>
             </div>
 
+            <div class="form-group">
+                <label for="folder" class="form-label">{% if user.profile.language_preference == 'en' %}Folder{% else %}Folder{% endif %} (Optional)</label>
+                <select id="folder" name="folder" class="form-input">
+                    <option value="">{% if user.profile.language_preference == 'en' %}-- Unfiled --{% else %}-- Tanpa Folder --{% endif %}</option>
+                    {% for folder in folders %}
+                    <option value="{{ folder.pk }}" {% if quiz.folder_id == folder.pk %}selected{% endif %}>
+                        {{ folder.icon }} {{ folder.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <div style="display: flex; justify-content: flex-end;">
                 <button type="submit" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Save Metadata{% else %}Simpan Data{% endif %}</button>
             </div>

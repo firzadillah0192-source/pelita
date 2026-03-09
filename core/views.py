@@ -16,7 +16,7 @@ import json
 from django.db.models import Sum, Count, Avg
 from datetime import date, timedelta
 
-from .models import ContentSource, StudySession, DailyProgress, UserProfile
+from .models import SourceFolder, ContentSource, StudySession, DailyProgress, UserProfile
 from django.contrib.auth import login
 from flashcards.models import Deck, Card
 from quiz.models import Quiz, QuizAttempt
@@ -213,34 +213,69 @@ def dashboard(request):
 @login_required
 def source_list(request):
     """
-    List content sources with role-based filtering and drill-down grouping
+    List content sources with role-based filtering, folder grouping, and drill-down
     """
     active_role = request.session.get('active_role', 'student')
     user_id = request.GET.get('user_id')
+    folder_id = request.GET.get('folder')
     
     is_staff_role = active_role in ['admin', 'reviewer']
     
     selected_user = None
+    selected_folder = None
+    folders = None
+    unfiled_sources = None
+    
     if user_id and is_staff_role:
         selected_user = get_object_or_404(User, id=user_id)
-        sources = ContentSource.objects.filter(user=selected_user).order_by('order', '-created_at')
-        user_grouped_sources = None
-    elif is_staff_role:
+        target_user = selected_user
+    elif is_staff_role and not folder_id:
         # Staff view: group by user initially
-        # Fetch users who have at least one source
         user_grouped_sources = User.objects.annotate(
             source_count=Count('contentsource')
         ).filter(source_count__gt=0).order_by('-source_count')
-        sources = None
+        context = {
+            'sources': None,
+            'user_grouped_sources': user_grouped_sources,
+            'selected_user': None,
+            'folders': None,
+            'selected_folder': None,
+            'unfiled_sources': None,
+        }
+        return render(request, 'core/sources_list.html', context)
     else:
-        # Student view: just their own sources
-        sources = ContentSource.objects.filter(user=request.user).order_by('order', '-created_at')
-        user_grouped_sources = None
+        target_user = request.user
+    
+    # Folder view: show sources inside a specific folder
+    if folder_id:
+        if folder_id == 'unfiled':
+            sources = ContentSource.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
+            selected_folder = 'unfiled'
+        else:
+            selected_folder = get_object_or_404(SourceFolder, pk=folder_id, user=target_user)
+            sources = ContentSource.objects.filter(user=target_user, folder=selected_folder).order_by('order', '-created_at')
+        
+        context = {
+            'sources': sources,
+            'user_grouped_sources': None,
+            'selected_user': selected_user,
+            'folders': None,
+            'selected_folder': selected_folder,
+            'unfiled_sources': None,
+        }
+        return render(request, 'core/sources_list.html', context)
+    
+    # Default view: show folders + unfiled sources
+    folders = SourceFolder.objects.filter(user=target_user).order_by('order', 'name')
+    unfiled_sources = ContentSource.objects.filter(user=target_user, folder__isnull=True).order_by('order', '-created_at')
     
     context = {
-        'sources': sources,
-        'user_grouped_sources': user_grouped_sources,
+        'sources': None,
+        'user_grouped_sources': None,
         'selected_user': selected_user,
+        'folders': folders,
+        'selected_folder': None,
+        'unfiled_sources': unfiled_sources,
     }
     
     return render(request, 'core/sources_list.html', context)
@@ -256,6 +291,12 @@ def source_add(request):
         source_type = request.POST.get('source_type', 'notion')
         external_id = request.POST.get('external_id', '')
         content_raw = request.POST.get('content_raw', '')
+        folder_id = request.POST.get('folder', '')
+        
+        # Resolve folder
+        folder = None
+        if folder_id:
+            folder = SourceFolder.objects.filter(pk=folder_id, user=request.user).first()
         
         # Validate User assignment
         source = ContentSource(
@@ -263,6 +304,7 @@ def source_add(request):
             name=name,
             source_type=source_type,
             external_id=external_id,
+            folder=folder,
         )
 
         # Handle text content
@@ -274,7 +316,8 @@ def source_add(request):
         if source_type in ['pdf', 'docx']:
             if not request.FILES.get('file'):
                 messages.error(request, "Please upload a valid file for PDF/Word sources.")
-                return render(request, 'core/source_add.html')
+                folders = SourceFolder.objects.filter(user=request.user)
+                return render(request, 'core/source_add.html', {'folders': folders})
                 
             uploaded_file = request.FILES['file']
             source.file = uploaded_file
@@ -301,14 +344,16 @@ def source_add(request):
                 
             except Exception as e:
                 messages.error(request, f"Error reading file: {e}")
-                return render(request, 'core/source_add.html')
+                folders = SourceFolder.objects.filter(user=request.user)
+                return render(request, 'core/source_add.html', {'folders': folders})
 
         source.save()
         
         messages.success(request, f'Source "{name}" added successfully!')
         return redirect('core:source_list')
     
-    return render(request, 'core/source_add.html')
+    folders = SourceFolder.objects.filter(user=request.user)
+    return render(request, 'core/source_add.html', {'folders': folders})
 
 
 @login_required
@@ -481,21 +526,140 @@ def source_reorder(request):
 @login_required
 def source_edit(request, pk):
     """
-    Rename a content source
+    Edit a content source (rename and assign folder)
     """
     source = get_object_or_404(ContentSource, pk=pk, user=request.user)
     
     if request.method == 'POST':
         new_name = request.POST.get('name')
+        folder_id = request.POST.get('folder', '')
+        
         if new_name:
             source.name = new_name
-            source.save()
-            messages.success(request, 'Source renamed successfully.')
-            return redirect('core:source_list')
+        
+        if folder_id == '':
+            source.folder = None
+        else:
+            folder = SourceFolder.objects.filter(pk=folder_id, user=request.user).first()
+            source.folder = folder
+        
+        source.save()
+        messages.success(request, 'Source updated successfully.')
+        return redirect('core:source_list')
     
+    folders = SourceFolder.objects.filter(user=request.user)
     return render(request, 'core/source_edit.html', {
-        'source': source
+        'source': source,
+        'folders': folders,
     })
+
+
+@login_required
+def folder_create(request):
+    """
+    Create a new folder for organizing sources
+    """
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        color = request.POST.get('color', '#6366f1')
+        icon = request.POST.get('icon', '📁')
+        
+        if not name:
+            messages.error(request, 'Folder name is required.')
+            return redirect('core:source_list')
+        
+        if SourceFolder.objects.filter(user=request.user, name=name).exists():
+            messages.error(request, f'Folder "{name}" already exists.')
+            return redirect('core:source_list')
+        
+        SourceFolder.objects.create(
+            user=request.user,
+            name=name,
+            color=color,
+            icon=icon,
+        )
+        messages.success(request, f'Folder "{name}" created!')
+        return redirect('core:source_list')
+    
+    FOLDER_ICONS = ['📁', '📚', '🔒', '🌐', '💻', '🔧', '📊', '🎓', '🧪', '⚡', '🔐', '📡', '🛡️', '🖥️', '📝', '🎯']
+    return render(request, 'core/folder_form.html', {
+        'action': 'create',
+        'colors': SourceFolder.FOLDER_COLORS,
+        'icons': FOLDER_ICONS,
+    })
+
+
+@login_required
+def folder_edit(request, pk):
+    """
+    Edit an existing folder
+    """
+    folder = get_object_or_404(SourceFolder, pk=pk, user=request.user)
+    
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        color = request.POST.get('color', folder.color)
+        icon = request.POST.get('icon', folder.icon)
+        
+        if name:
+            # Check for duplicate name (excluding self)
+            if SourceFolder.objects.filter(user=request.user, name=name).exclude(pk=pk).exists():
+                messages.error(request, f'Folder "{name}" already exists.')
+                return redirect('core:folder_edit', pk=pk)
+            folder.name = name
+        
+        folder.color = color
+        folder.icon = icon
+        folder.save()
+        messages.success(request, f'Folder "{folder.name}" updated!')
+        return redirect('core:source_list')
+    
+    FOLDER_ICONS = ['📁', '📚', '🔒', '🌐', '💻', '🔧', '📊', '🎓', '🧪', '⚡', '🔐', '📡', '🛡️', '🖥️', '📝', '🎯']
+    return render(request, 'core/folder_form.html', {
+        'action': 'edit',
+        'folder': folder,
+        'colors': SourceFolder.FOLDER_COLORS,
+        'icons': FOLDER_ICONS,
+    })
+
+
+@login_required
+def folder_delete(request, pk):
+    """
+    Delete a folder (sources inside become unfiled)
+    """
+    folder = get_object_or_404(SourceFolder, pk=pk, user=request.user)
+    name = folder.name
+    # Sources inside this folder become "unfiled" (folder=None)
+    folder.sources.update(folder=None)
+    folder.delete()
+    messages.success(request, f'Folder "{name}" deleted. Sources moved to unfiled.')
+    return redirect('core:source_list')
+
+
+@login_required
+@require_POST
+def source_move_folder(request):
+    """
+    Move a source to a different folder (AJAX)
+    """
+    try:
+        data = json.loads(request.body)
+        source_id = data.get('source_id')
+        folder_id = data.get('folder_id')  # None or '' for unfiled
+        
+        source = get_object_or_404(ContentSource, pk=source_id, user=request.user)
+        
+        if folder_id:
+            folder = get_object_or_404(SourceFolder, pk=folder_id, user=request.user)
+            source.folder = folder
+        else:
+            source.folder = None
+        
+        source.save()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=400)
 
 def register(request):
     """

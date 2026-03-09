@@ -1,11 +1,15 @@
 ﻿import json
 import re
+import time
+import logging
 import traceback
 from typing import List, Dict, Any
 from django.conf import settings
 from .models import Exam, ExamQuestion
 from core.models import ContentSource
 from openai import OpenAI
+
+logger = logging.getLogger(__name__)
 
 
 class ExamGenerator:
@@ -20,6 +24,8 @@ class ExamGenerator:
             base_url=getattr(settings, 'GEMINI_PROXY_URL', 'http://127.0.0.1:8317/v1'),
         )
         self.model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+        self.max_retries = 3
+        self.base_delay = 5  # seconds
 
     def generate(self, sources_config: List[Dict]):
         total_questions = self.exam.config.get('total_questions', 10)
@@ -138,19 +144,36 @@ Respond ONLY with a valid JSON array. Each object must have:
 JSON array:"""
 
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are an expert exam creator. Always respond with valid JSON only. No markdown, no explanation, just the JSON array."
-                    },
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.7,
-            )
-            
-            result = response.choices[0].message.content.strip()
+            # Retry loop for rate-limit errors
+            result = None
+            for attempt in range(self.max_retries + 1):
+                try:
+                    response = self.client.chat.completions.create(
+                        model=self.model,
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": "You are an expert exam creator. Always respond with valid JSON only. No markdown, no explanation, just the JSON array."
+                            },
+                            {"role": "user", "content": prompt}
+                        ],
+                        temperature=0.7,
+                    )
+                    result = response.choices[0].message.content.strip()
+                    break  # Success, exit retry loop
+                except Exception as retry_exc:
+                    error_str = str(retry_exc)
+                    is_rate_limit = '429' in error_str or 'RESOURCE_EXHAUSTED' in error_str
+                    if is_rate_limit and attempt < self.max_retries:
+                        delay = self.base_delay * (2 ** attempt)
+                        logger.warning(
+                            f"[ExamGenerator] Rate limited (attempt {attempt + 1}/{self.max_retries + 1}). "
+                            f"Retrying in {delay}s..."
+                        )
+                        time.sleep(delay)
+                    else:
+                        raise
+
             questions = self._parse_json_response(result)
             
             if not questions:

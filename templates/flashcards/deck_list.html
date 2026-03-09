@@ -1,138 +1,417 @@
 {% extends 'base.html' %}
 
-{% block page_title %}Flashcard Decks{% endblock %}
+{% block page_title %}
+{% if selected_user %}
+{{ selected_user.username }}'s Flashcards
+{% elif selected_folder and selected_folder != 'unfiled' %}
+{{ selected_folder.icon }} {{ selected_folder.name }}
+{% elif selected_folder == 'unfiled' %}
+{% if user.profile.language_preference == 'en' %}Unfiled Decks{% else %}Dek Tanpa Folder{% endif %}
+{% else %}
+{% if user.profile.language_preference == 'en' %}Flashcard Decks{% else %}Dek Flashcard{% endif %}
+{% endif %}
+{% endblock %}
 
 {% block top_actions %}
-<a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">
-    <span>+ Create Deck</span>
+{% if not user_grouped_decks %}
+<div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+    <a href="{% url 'core:folder_create' %}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>📁</span>
+        <span>{% if user.profile.language_preference == 'en' %}New Folder{% else %}Folder Baru{% endif %}</span>
+    </a>
+    <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span>+</span>
+        <span>{% if user.profile.language_preference == 'en' %}Create Deck{% else %}Buat Dek{% endif %}</span>
+    </a>
+</div>
+{% endif %}
+
+{% if selected_folder or selected_user %}
+<a href="{% if selected_user %}{% url 'flashcards:list' %}{% else %}{% url 'flashcards:list' %}{% if selected_user %}?user_id={{ selected_user.id }}{% endif %}{% endif %}" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px;">
+    <span>←</span>
+    <span>{% if user.profile.language_preference == 'en' %}Back{% else %}Kembali{% endif %}</span>
 </a>
+{% endif %}
 {% endblock %}
 
 {% block content %}
-{% if decks %}
-<div class="grid" id="deck-list"
-    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
-    {% for deck in decks %}
-    <div class="card deck-card" data-id="{{ deck.pk }}"
-        style="--deck-color: {{ deck.color }}; border-top: 4px solid var(--deck-color); position: relative;">
-        <!-- Drag Handle -->
-        <div class="drag-handle"
-            style="position: absolute; top: 10px; right: 10px; opacity: 0.3; cursor: grab; z-index: 10;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                <path
-                    d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
-            </svg>
-        </div>
 
-        <div class="card-header">
-            <h3 class="card-title">{{ deck.name }}</h3>
-        </div>
+{% if user_grouped_decks %}
+<!-- STAFF VIEW: List of Users who have decks -->
+<div style="margin-bottom: var(--space-xl);">
+    <p style="color: var(--text-secondary);">{% if user.profile.language_preference == 'en' %}Select a student to view their flashcard decks.{% else %}Pilih siswa untuk melihat dek flashcard mereka.{% endif %}</p>
+</div>
 
-        <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: var(--space-md); min-height: 40px;">
-            {{ deck.description|truncatechars:100|default:"No description" }}
-        </p>
-
-        {% if is_staff_view %}
-        <div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Owner:</span>
-            <span style="font-size: 0.85rem; color: var(--accent-primary); font-weight: 600;">{{ deck.user.username }}</span>
+<div class="grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-lg);">
+    {% for u in user_grouped_decks %}
+    <div class="card"
+        style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-xl); transition: transform var(--transition-fast);">
+        <div
+            style="width: 64px; height: 64px; border-radius: 50%; background: var(--accent-glow); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; margin-bottom: var(--space-md);">
+            {{ u.username|slice:":1"|upper }}
         </div>
-        {% endif %}
-
-        <div class="stats-grid"
-            style="grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-lg);">
-            <div
-                style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
-                <div style="font-weight: 700; font-size: 1.2rem;">{{ deck.total_cards }}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">{% if user.profile.language_preference == 'en' %}Cards{% else %}Kartu{% endif %}</div>
-            </div>
-            <div
-                style="background: var(--bg-tertiary); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center;">
-                <div style="font-weight: 700; font-size: 1.2rem; color: var(--warning);">{{ deck.due_cards }}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Due</div>
-            </div>
+        <h3 style="font-size: 1.2rem; font-weight: 600; margin-bottom: 4px;">{{ u.username }}</h3>
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-lg);">
+            {{ u.deck_count }} Deck{{ u.deck_count|pluralize }}
         </div>
-
-        <div style="display: flex; gap: var(--space-sm);">
-            <a href="{% url 'flashcards:study' deck.pk %}" class="btn btn-primary" style="flex: 1;">Study</a>
-            <a href="{% url 'flashcards:deck_detail' deck.pk %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Cards{% else %}Kartu{% endif %}</a>
-            <a href="{% url 'flashcards:deck_edit' deck.pk %}" class="btn btn-secondary"
-                style="padding: 0 var(--space-sm);">{% if user.profile.language_preference == 'en' %}Edit{% else %}Ubah{% endif %}</a>
-            <a href="{% url 'flashcards:deck_delete' deck.pk %}" class="btn btn-ghost"
-                style="color: var(--error); padding: 0 var(--space-sm);"
-                onclick="return confirm('Delete this deck?');">🗑️</a>
-        </div>
+        <a href="?user_id={{ u.id }}" class="btn btn-secondary" style="width: 100%;">{% if user.profile.language_preference == 'en' %}View Decks{% else %}Lihat Dek{% endif %}</a>
     </div>
     {% endfor %}
 </div>
-{% else %}
-<div class="empty-state">
-    <div class="empty-state-icon">🎴</div>
-    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Decks Yet{% else %}Belum Ada Dek{% endif %}</h3>
-    <p style="margin-bottom: var(--space-lg);">Create a deck or generate one from your sources.</p>
-    <div style="display: flex; gap: var(--space-md); justify-content: center;">
-        <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">Create Deck</a>
-        <a href="{% url 'core:source_list' %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Generate from Source{% else %}Buat dari Sumber{% endif %}</a>
+
+{% elif decks is not None %}
+<!-- INSIDE A FOLDER or UNFILED VIEW: Show deck cards -->
+{% if selected_folder and selected_folder != 'unfiled' %}
+<div style="margin-bottom: var(--space-lg); display: flex; align-items: center; gap: var(--space-md);">
+    <div style="
+        width: 48px; height: 48px; border-radius: var(--radius-md);
+        background: {{ selected_folder.color }}18;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem;
+    ">{{ selected_folder.icon }}</div>
+    <div>
+        <h2 style="font-size: 1.2rem; font-weight: 700; margin: 0;">{{ selected_folder.name }}</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">{{ decks|length }} deck{{ decks|length|pluralize }}</p>
+    </div>
+    <div style="margin-left: auto; display: flex; gap: var(--space-sm);">
+        <a href="{% url 'core:folder_edit' selected_folder.pk %}" class="btn btn-ghost" title="Edit Folder" style="font-size: 0.85rem;">✏️</a>
+        <a href="{% url 'core:folder_delete' selected_folder.pk %}" class="btn btn-ghost" title="Delete Folder" 
+           style="font-size: 0.85rem; color: var(--danger);"
+           onclick="return confirm('Delete this folder? Decks inside will be moved to unfiled.')">🗑️</a>
     </div>
 </div>
 {% endif %}
 
+{% if decks %}
+<div class="grid" id="decks-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for deck in decks %}
+    {% if not selected_user %}
+    {% include 'flashcards/includes/deck_card.html' with deck=deck is_draggable=True %}
+    {% else %}
+    {% include 'flashcards/includes/deck_card.html' with deck=deck is_draggable=False %}
+    {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="padding: var(--space-xl);">
+    <div class="empty-state-icon">🎴</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Decks Here{% else %}Belum Ada Dek{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg); color: var(--text-muted);">
+        {% if user.profile.language_preference == 'en' %}Create a deck in this folder to get started.{% else %}Buat dek di folder ini untuk memulai.{% endif %}
+    </p>
+    <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Create Deck{% else %}Buat Dek{% endif %}</a>
+</div>
+{% endif %}
+
+{% if not selected_user %}
 <!-- SortableJS -->
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        var el = document.getElementById('deck-list');
+        var el = document.getElementById('decks-grid');
         if (el) {
             var sortable = Sortable.create(el, {
                 animation: 150,
                 ghostClass: 'sortable-ghost',
-                handle: '.drag-handle, .deck-card', // Allow dragging by card or handle
+                handle: '.drag-handle',
                 onEnd: function (evt) {
-                    var newOrder = sortable.toArray(); // Returns array of data-id
-
-                    // Send new order to backend
+                    var newOrder = sortable.toArray();
                     fetch("{% url 'flashcards:deck_reorder' %}", {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRFToken': '{{ csrf_token }}'
                         },
-                        body: JSON.stringify({
-                            order: newOrder
-                        })
+                        body: JSON.stringify({ order: newOrder })
                     })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success) {
-                                console.log('Order updated');
-                            } else {
-                                console.error('Error updating order:', data.error);
-                                alert('Failed to save new order.');
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error:', error);
-                            // alert('Network error while saving order.'); // Silent fail is better for UX sometimes
-                        });
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) console.error('Error updating order:', data.error);
+                    });
                 }
             });
         }
     });
 </script>
+{% endif %}
+
+{% elif folders is not None %}
+<!-- FOLDER VIEW: Show folders + unfiled decks -->
+
+{% if folders %}
+<div class="grid" id="folders-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-xl);">
+    {% for folder in folders %}
+    <a href="?folder={{ folder.pk }}{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" 
+       class="card folder-card folder-drop-zone" 
+       data-folder-id="{{ folder.pk }}"
+       style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); transition: all 0.2s ease; border-left: 4px solid {{ folder.color }}; cursor: pointer;">
+        <div style="
+            width: 48px; height: 48px; border-radius: var(--radius-md);
+            background: {{ folder.color }}18;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        ">{{ folder.icon }}</div>
+        <div style="flex: 1; min-width: 0;">
+            <h3 style="font-size: 1.05rem; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ folder.name }}
+            </h3>
+            <div class="folder-count" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                {{ folder.decks.count }} deck{{ folder.decks.count|pluralize }}
+            </div>
+        </div>
+        <div style="color: var(--text-muted); font-size: 1.2rem;">→</div>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if unfiled_decks %}
+<div style="margin-bottom: var(--space-md); display: flex; align-items: center; justify-content: space-between;">
+    <h3 style="font-size: 1rem; font-weight: 600; color: var(--text-secondary); margin: 0;">
+        {% if folders %}
+        {% if user.profile.language_preference == 'en' %}Unfiled Decks{% else %}Dek Tanpa Folder{% endif %}
+        <span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-left: 6px;">
+            {% if user.profile.language_preference == 'en' %}— drag onto a folder to organize{% else %}— drag ke folder untuk mengelompokkan{% endif %}
+        </span>
+        {% endif %}
+    </h3>
+    {% if unfiled_decks|length > 8 and folders %}
+    <a href="?folder=unfiled{% if selected_user %}&user_id={{ selected_user.id }}{% endif %}" class="btn btn-ghost" style="font-size: 0.85rem;">
+        {% if user.profile.language_preference == 'en' %}View All{% else %}Lihat Semua{% endif %} →
+    </a>
+    {% endif %}
+</div>
+
+<div class="grid" id="decks-grid"
+    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg);">
+    {% for deck in unfiled_decks %}
+    {% if not selected_user %}
+    {% include 'flashcards/includes/deck_card.html' with deck=deck is_draggable=True in_folders_view=folders|length %}
+    {% else %}
+    {% include 'flashcards/includes/deck_card.html' with deck=deck is_draggable=False in_folders_view=folders|length %}
+    {% endif %}
+    {% endfor %}
+</div>
+
+{% if not selected_user %}
+<!-- Drag & Drop + Menu Script -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    // === SORTABLEJS ===
+    document.addEventListener('DOMContentLoaded', function () {
+        var el = document.getElementById('decks-grid');
+        if (el) {
+            var sortable = Sortable.create(el, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                handle: '.drag-handle',
+                delay: 200,
+                delayOnTouchOnly: true,
+            });
+        }
+    });
+
+    // === NATIVE DRAG & DROP FOR FOLDERS ===
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.deck-card[draggable]').forEach(card => {
+            card.addEventListener('dragstart', function(e) {
+                if(e.target.closest('.source-menu-wrapper')) {
+                    e.preventDefault();
+                    return;
+                }
+                const itemId = this.dataset.id || this.getAttribute('data-id');
+                e.dataTransfer.setData('text/plain', itemId); // fallback
+                e.dataTransfer.setData('item-id', itemId);
+                window._draggedItemId = itemId; // foolproof fallback
+                e.dataTransfer.effectAllowed = 'move';
+                this.classList.add('dragging');
+                
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.add('drop-ready');
+                });
+            });
+            
+            card.addEventListener('dragend', function(e) {
+                this.classList.remove('dragging');
+                document.querySelectorAll('.folder-drop-zone').forEach(f => {
+                    f.classList.remove('drop-ready', 'drop-hover');
+                });
+            });
+        });
+        
+        document.querySelectorAll('.folder-drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                this.classList.add('drop-hover');
+            });
+            
+            zone.addEventListener('dragleave', function(e) {
+                if (!this.contains(e.relatedTarget)) {
+                    this.classList.remove('drop-hover');
+                }
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.classList.remove('drop-hover');
+                
+                let deckId = e.dataTransfer.getData('item-id') || window._draggedItemId;
+                if (!deckId) deckId = e.dataTransfer.getData('text/plain'); // absolute fallback
+
+                const folderId = this.dataset.folderId;
+                
+                if (deckId && folderId && !isNaN(deckId)) {
+                    doMoveToFolder(deckId, folderId);
+                }
+            });
+        });
+    });
+
+    // === MOVE TO FOLDER LOGIC ===
+    function doMoveToFolder(deckId, folderId) {
+        const csrfToken = '{{ csrf_token }}';
+        const moveUrl = '{% url "flashcards:deck_move_folder" %}';
+        
+        fetch(moveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ deck_id: deckId, folder_id: folderId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                const card = document.querySelector(`.deck-card[data-id="${deckId}"]`);
+                if (card) {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.transform = 'scale(0.8)';
+                    card.style.opacity = '0';
+                    setTimeout(() => {
+                        card.remove();
+                        const folderEl = document.querySelector(`.folder-drop-zone[data-folder-id="${folderId}"]`);
+                        if (folderEl) {
+                            const countEl = folderEl.querySelector('.folder-count');
+                            if (countEl) {
+                                const txt = countEl.textContent.trim();
+                                const num = parseInt(txt) || 0;
+                                const newNum = num + 1;
+                                countEl.textContent = newNum + ' deck' + (newNum !== 1 ? 's' : '');
+                                
+                                folderEl.style.transform = 'scale(1.03)';
+                                setTimeout(() => folderEl.style.transform = '', 150);
+                            }
+                        }
+                    }, 300);
+                }
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            console.error('Move failed:', err);
+            alert('Failed to move deck');
+        });
+    }
+
+    // === KEBAB MENU LOGIC ===
+    function toggleSourceMenu(e, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        document.querySelectorAll('.source-menu-dropdown').forEach(d => {
+            if (d !== btn.nextElementSibling) d.style.display = 'none';
+        });
+        
+        const dropdown = btn.nextElementSibling;
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function moveToFolder(e, deckId, folderId, btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        btn.closest('.source-menu-dropdown').style.display = 'none';
+        doMoveToFolder(deckId, folderId);
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.source-menu-wrapper')) {
+            document.querySelectorAll('.source-menu-dropdown').forEach(d => d.style.display = 'none');
+        }
+    });
+
+</script>
+{% endif %}
+
+{% elif not folders and not unfiled_decks %}
+<div class="empty-state">
+    <div class="empty-state-icon">🎴</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Decks Yet{% else %}Belum Ada Dek{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Create a folder or add a deck to start learning.{% else %}Buat folder atau tambahkan dek untuk memulai pembelajaran.{% endif %}</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'core:folder_create' %}" class="btn btn-secondary">📁 {% if user.profile.language_preference == 'en' %}Create Folder{% else %}Buat Folder{% endif %}</a>
+        <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Create Deck{% else %}Buat Dek{% endif %}</a>
+    </div>
+</div>
+{% elif not unfiled_decks %}
+<!-- Only folders exist, no unfiled decks — show nothing extra -->
+{% endif %}
+
+{% else %}
+<!-- Fallback empty state -->
+<div class="empty-state">
+    <div class="empty-state-icon">🎴</div>
+    <h3 class="empty-state-title">{% if user.profile.language_preference == 'en' %}No Decks Yet{% else %}Belum Ada Dek{% endif %}</h3>
+    <p style="margin-bottom: var(--space-lg);">{% if user.profile.language_preference == 'en' %}Create a deck or generate one from your sources.{% else %}Buat dek atau generate dari sumber belajar Anda.{% endif %}</p>
+    <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'flashcards:deck_create' %}" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Create Deck{% else %}Buat Dek{% endif %}</a>
+        <a href="{% url 'core:source_list' %}" class="btn btn-secondary">{% if user.profile.language_preference == 'en' %}Generate from Source{% else %}Buat dari Sumber{% endif %}</a>
+    </div>
+</div>
+{% endif %}
 
 <style>
     .sortable-ghost {
         opacity: 0.4;
-        background-color: #f0f0f0;
-        border: 2px dashed #ccc;
+        background-color: var(--bg-tertiary);
+        border: 2px dashed var(--accent-primary);
     }
-
     .deck-card {
-        transition: transform 0.2s, box-shadow 0.2s;
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
     }
-
+    .deck-card.dragging {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
     .deck-card:hover .drag-handle {
         opacity: 1 !important;
     }
+    .deck-card:hover .source-menu-btn {
+        opacity: 1 !important;
+    }
+    .folder-card {
+        transition: all 0.2s ease;
+    }
+    .folder-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .folder-drop-zone.drop-ready {
+        border: 2px dashed var(--border-primary);
+        opacity: 0.8;
+    }
+    .folder-drop-zone.drop-hover {
+        border-color: var(--accent-primary);
+        background-color: var(--accent-glow);
+        transform: scale(1.02);
+        opacity: 1;
+    }
 </style>
+
 {% endblock %}

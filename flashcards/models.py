@@ -14,6 +14,7 @@ class Deck(models.Model):
     """
     name = models.CharField(max_length=255)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    folder = models.ForeignKey('core.SourceFolder', on_delete=models.SET_NULL, null=True, blank=True, related_name='decks')
     description = models.TextField(blank=True)
     source = models.ForeignKey(ContentSource, on_delete=models.SET_NULL, null=True, blank=True)
     color = models.CharField(max_length=7, default='#6366f1', help_text="Hex color for deck")

@@ -6,6 +6,43 @@ from django.utils import timezone
 from django.contrib.auth.models import User
 
 
+class SourceFolder(models.Model):
+    """
+    Folders to organize learning sources into groups
+    """
+    FOLDER_COLORS = [
+        ('#6366f1', 'Indigo'),
+        ('#8b5cf6', 'Violet'),
+        ('#ec4899', 'Pink'),
+        ('#ef4444', 'Red'),
+        ('#f97316', 'Orange'),
+        ('#eab308', 'Yellow'),
+        ('#22c55e', 'Green'),
+        ('#14b8a6', 'Teal'),
+        ('#06b6d4', 'Cyan'),
+        ('#3b82f6', 'Blue'),
+    ]
+    
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='source_folders')
+    name = models.CharField(max_length=100)
+    color = models.CharField(max_length=7, choices=FOLDER_COLORS, default='#6366f1')
+    icon = models.CharField(max_length=10, default='📁', help_text="Emoji icon for the folder")
+    order = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['order', 'name']
+        unique_together = ['user', 'name']
+    
+    def __str__(self):
+        return f"{self.icon} {self.name}"
+    
+    @property
+    def source_count(self):
+        return self.sources.count()
+
+
 class ContentSource(models.Model):
     """
     External content sources (Notion pages, etc.)
@@ -20,6 +57,7 @@ class ContentSource(models.Model):
     ]
     
     user = models.ForeignKey(User, on_delete=models.CASCADE)
+    folder = models.ForeignKey(SourceFolder, on_delete=models.SET_NULL, null=True, blank=True, related_name='sources')
     name = models.CharField(max_length=255)
     source_type = models.CharField(max_length=20, choices=SOURCE_TYPES, default='notion')
     external_id = models.CharField(max_length=255, blank=True, null=True, help_text="Notion page ID or URL")

@@ -6,7 +6,7 @@
 <div class="header-action" style="margin-bottom: var(--space-lg);">
     <div>
         <h2 class="section-title">Edit Source</h2>
-        <p class="section-subtitle">Rename your content source.</p>
+        <p class="section-subtitle">{% if user.profile.language_preference == 'en' %}Update source name and folder assignment.{% else %}Ubah nama sumber dan penempatan folder.{% endif %}</p>
     </div>
     <a href="{% url 'core:source_list' %}" class="btn btn-outline">Back to List</a>
 </div>
@@ -20,9 +20,19 @@
                 <input type="text" name="name" id="name" class="form-control" value="{{ source.name }}" required>
             </div>
 
+            <div class="form-group" style="margin-bottom: var(--space-md);">
+                <label for="folder" class="form-label">{% if user.profile.language_preference == 'en' %}Folder{% else %}Folder{% endif %}</label>
+                <select name="folder" id="folder" class="form-input">
+                    <option value="">{% if user.profile.language_preference == 'en' %}— No Folder (Unfiled) —{% else %}— Tanpa Folder —{% endif %}</option>
+                    {% for folder in folders %}
+                    <option value="{{ folder.pk }}" {% if source.folder_id == folder.pk %}selected{% endif %}>{{ folder.icon }} {{ folder.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: var(--space-lg);">
                 <a href="{% url 'core:source_list' %}" class="btn btn-ghost">{% if user.profile.language_preference == 'en' %}Cancel{% else %}Batal{% endif %}</a>
-                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <button type="submit" class="btn btn-primary">{% if user.profile.language_preference == 'en' %}Save Changes{% else %}Simpan{% endif %}</button>
             </div>
         </form>
     </div>

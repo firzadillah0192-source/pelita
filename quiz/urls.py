@@ -19,4 +19,5 @@ urlpatterns = [
     path('generate/', views.generate_quiz, name='generate'),
     path('generate/<int:source_pk>/', views.generate_quiz, name='generate_from_source'),
     path('reorder/', views.quiz_reorder, name='reorder'),
+    path('move-folder/', views.quiz_move_folder, name='quiz_move_folder'),
 ]
