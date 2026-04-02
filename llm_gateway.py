@@ -18,7 +18,8 @@ MODEL = os.getenv("OLLAMA_MODEL", os.getenv("LLM_MODEL", "glm-5:cloud"))
 # CORE FUNCTION (CALL OLLAMA)
 # ======================
 def ask_llm(prompt: str):
-    url = f"{OLLAMA_BASE_URL}/api/chat"
+    base = OLLAMA_BASE_URL.rstrip('/')
+    url = f"{base}/chat" if base.endswith('/api') else f"{base}/api/chat"
 
     payload = {
         "model": MODEL,
@@ -27,9 +28,13 @@ def ask_llm(prompt: str):
         ],
         "stream": False
     }
+    
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    }
 
     try:
-        response = requests.post(url, json=payload, timeout=120)
+        response = requests.post(url, json=payload, headers=headers, timeout=120)
         response.raise_for_status()
         return response.json()["message"]["content"]
     except Exception as e:
@@ -76,8 +81,8 @@ def chat_completions():
     # Use the model requested by the client, fallback to config MODEL
     req_model = data.get("model", MODEL)
     temperature = data.get("temperature", 0.7)
-    
-    url = f"{OLLAMA_BASE_URL}/api/chat"
+    base = OLLAMA_BASE_URL.rstrip('/')
+    url = f"{base}/chat" if base.endswith('/api') else f"{base}/api/chat"
     payload = {
         "model": req_model,
         "messages": messages,
@@ -87,8 +92,12 @@ def chat_completions():
         }
     }
     
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+    }
+    
     try:
-        response = requests.post(url, json=payload, timeout=120)
+        response = requests.post(url, json=payload, headers=headers, timeout=120)
         response.raise_for_status()
         ollama_data = response.json()
         
