@@ -106,10 +106,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # PELITA Custom Settings
 # ============================================
 
-# Gemini Proxy Configuration
-GEMINI_PROXY_URL = os.getenv('GEMINI_PROXY_URL', 'http://127.0.0.1:8317/v1')
-GEMINI_PROXY_KEY = os.getenv('GEMINI_PROXY_KEY', 'sk-rahasia-project-charter')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+# LLM Gateway Configuration
+LLM_GATEWAY_URL = os.getenv('LLM_GATEWAY_URL', 'http://127.0.0.1:5000/v1')
+LLM_MODEL = os.getenv('LLM_MODEL', 'glm-5:cloud')
 
 # Notion Integration
 NOTION_API_KEY = os.getenv('NOTION_API_KEY', '')

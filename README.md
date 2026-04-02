@@ -16,7 +16,7 @@
 ## ✨ Features
 
 ### 🤖 AI-Powered Intelligence
-*   **Multi-Provider Support**: Integrated with Google Gemini (via Proxy) and OpenAI for content generation.
+*   **Multi-Provider Support**: Integrated with Local LLM Gateway (Ollama) and OpenAI for content generation.
 *   **Intelligent Assistant**: Context-aware AI to help explain concepts, generate quizzes, and provide feedback.
 *   **Automated Content Creation**: Generate flashcards and quiz questions automatically from your study materials.
 
@@ -34,8 +34,8 @@
 
 ### Required
 *   **Python 3.11** or higher
-*   **API Keys**:
-    *   Google Gemini API Key (or Proxy setup)
+*   **API Keys/Services**:
+    *   Local LLM Gateway running on port 5000 (Ollama)
     *   OpenAI API Key (optional)
     *   Notion Integration Token (for Notion features)
     *   **Publicly Accessible Links**: For non-Notion sources (e.g., SharePoint, Google Docs), ensure links are set to "Public" or "Anyone with the link" so PELITA can access them.
@@ -77,9 +77,8 @@ SECRET_KEY=your-secret-key
 DEBUG=True
 
 # AI Configuration
-GEMINI_PROXY_URL=http://127.0.0.1:8317/v1
-GEMINI_PROXY_KEY=your-gemini-key
-GEMINI_MODEL=gemini-2.5-flash
+LLM_GATEWAY_URL=http://127.0.0.1:5000/v1
+LLM_MODEL=glm-5:cloud
 
 # Notion Integration
 NOTION_API_KEY=your-notion-token
@@ -98,7 +97,7 @@ Simply run the provided startup script:
 ```cmd
 run_pelita.bat
 ```
-*Note: Ensure your Gemini Proxy is running on port 8317 if required.*
+*Note: Ensure your LLM Gateway is running on port 5000 if required by running `run_gateway.bat`.*
 
 **Option 2: Manual Start**
 ```bash
@@ -119,7 +118,7 @@ SRS_INTERVAL_MODIFIER = 1.0  # Interval multiplier
 SRS_NEW_CARDS_PER_DAY = 20   # New cards per day limit
 
 # AI Settings
-GEMINI_MODEL = 'gemini-2.5-flash'
+LLM_MODEL = 'glm-5:cloud'
 ```
 
 ## 🏗️ Project Structure

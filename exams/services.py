@@ -1,4 +1,4 @@
-﻿import json
+import json
 import re
 import time
 import logging
@@ -14,16 +14,16 @@ logger = logging.getLogger(__name__)
 
 class ExamGenerator:
     """
-    Service to generate exams from multiple sources using AI (Gemini via Proxy).
+    Service to generate exams from multiple sources using AI (LLM Gateway).
     """
     
     def __init__(self, exam: Exam):
         self.exam = exam
         self.client = OpenAI(
-            api_key=getattr(settings, 'GEMINI_PROXY_KEY', 'sk-rahasia-project-charter'),
-            base_url=getattr(settings, 'GEMINI_PROXY_URL', 'http://127.0.0.1:8317/v1'),
+            api_key='sk-none', # No API key needed for local LLM Gateway
+            base_url=getattr(settings, 'LLM_GATEWAY_URL', 'http://127.0.0.1:5000/v1'),
         )
-        self.model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash')
+        self.model = getattr(settings, 'LLM_MODEL', 'glm-5:cloud')
         self.max_retries = 3
         self.base_delay = 5  # seconds
 

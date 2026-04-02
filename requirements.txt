@@ -5,3 +5,4 @@ requests>=2.31.0
 notion-client>=2.0.0
 pypdf>=3.0.0
 python-docx>=0.8.11
+flask>=3.0.0
