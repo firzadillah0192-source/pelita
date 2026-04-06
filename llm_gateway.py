@@ -10,7 +10,7 @@ load_dotenv()
 # ======================
 # CONFIG
 # ======================
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://ollama.zafirz.my.id/api")
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "https://ollama.zafirz.my.id/api")
 # Downward compatibility/fallback
 MODEL = os.getenv("OLLAMA_MODEL", os.getenv("LLM_MODEL", "glm-5:cloud"))
 
@@ -34,7 +34,7 @@ def ask_llm(prompt: str):
     }
 
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=120)
+        response = requests.post(url, json=payload, headers=headers, timeout=300)
         response.raise_for_status()
         return response.json()["message"]["content"]
     except Exception as e:
@@ -97,7 +97,7 @@ def chat_completions():
     }
     
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=120)
+        response = requests.post(url, json=payload, headers=headers, timeout=300)
         response.raise_for_status()
         ollama_data = response.json()
         
